@@ -13845,7 +13845,7 @@ Loop recorder implantation
     `/results/forcing/atmospheric/continental2.5/GRIB/20261117/00/012/20261117T00Z_MSC_HRDPS_UGRD_AGL-10m_RLatLon0.0225_PT012H_SSC.grib2`
   * `crop_gribs 00` processed 127 files but left 402 files unprocessed
     * maybe due to running as a background process in my VSCode remote session?
-* `collect_river_data` failed all 4 USGS rivers
+* `collect_river_data` failed for all 4 USGS rivers
 * recovery started at ~09:50:
   <!-- markdownlint-disable MD031 -->
   ```bash
@@ -13943,7 +13943,7 @@ Loop recorder implantation
 * `get_onc_ferry TWDP` failed with a 400 error
 * `get_onc_ctd SEVIP` failed due to no obs
 * `crop_gribs 12` was delayed to ~10:30 due to 1 unprocessed file
-* `collect_river_data` failed all 4 USGS rivers
+* `collect_river_data` failed for all 4 USGS rivers
 
 
 ##### salishsea-site
@@ -14034,7 +14034,7 @@ Worked at ESB
 * `get_onc_ferry TWDP` failed with a 400 error
 * `get_onc_ctd SEVIP` failed due to no obs
 * `forecast2` runs failed
-* `collect_river_data` failed all 4 USGS rivers
+* `collect_river_data` failed for all 4 USGS rivers
 * `nowcast-blue` run failed due to compute node problems on `arbutus`:
   * `nowcast[1,3-7]` had lost their shared storage; presumably due to hypervisor reboots
   * restored mounts at ~13:55
@@ -14053,6 +14053,72 @@ Worked at ESB
 
 
 
+#### Fri 20-Nov-2026
+
+##### SalishSeaCast
+
+* `get_onc_ferry TWDP` failed with a 400 error
+* `get_onc_ctd SEVIP` failed due to no obs
+* `collect_river_data` failed for all 4 USGS rivers
+
+
+##### SalishSeaNowcast
+
+* updated `AGENTS.md` with some items from 11nov session restorspective and other things I've thought of
+* used agent session to resolve `PytestWarning` re: order of `@staticmethod` and `@pytest.fixture` statements
+* updated `arbutus` deploy docs re: shared storage mount entries in `/etc/fstab`
+
+
+##### `arbutus` Migration
+
+* `mount` output for NFS mount on `nowcast1`:
+    `192.168.156.218:/MEOPAR on /nemoShare/MEOPAR type nfs4 (rw,relatime,vers=4.2,rsize=1048576,wsize=1048576,namlen=255,hard,proto=tcp,timeo=600,retrans=2,sec=sys,clientaddr=192.168.156.26,local_lock=none,addr=192.168.156.218)`
+* try `/etc/fstab` entry on `nowcast1`:
+    `192.168.156.218:/MEOPAR         /nemoShare/MEOPAR       nfs4    defaults        0       2`
+  * produced same `mount` output as above after reboot
+* updated system packages on `nowcast1`
+* stored new instance snapshot: `compute-24.04-cb16-60gb-560-20nov26`
+* rebuilt `nowcast[1-7]` and `wwatch[1-5]` compute instances from the new snapshot
+  * preserves IP addresses, but host keys change
+  * `nowcast3` required hard reboot
+* updated system packages on `nowcast0` and rebooted
+* `mount` output for volume storage mount on `nowcast0`:
+    `/dev/vdc on /nemoShare type ext4 (rw,relatime)`
+* try `/etc/fstab` entry on `nowcast0`:
+    `/dev/vdc   /nemoShare   ext4   defaults   0   2`
+  * produced same `mount` output as above after reboot
+* stored new instance snapshot: `head-24.04-cb16-60gb-560-20nov26`
+* rebuilt `nowcast0` from the new snapshot
+
+
+
+#### Sat 21-Nov-2026
+
+##### SalishSeaCast
+
+* `get_onc_ferry TWDP` failed with a 400 error
+* `collect_river_data` failed for 3 of 4 USGS rivers
+  * Snohomish had obs
+
+
+##### Dependency Updates
+
+* Squash-merged dependabot PRs to update `tornado` to 6.6.1 re: open redirect vulnerability
+  * erddap-datasets
+
+
+
+#### Sun 22-Nov-2026
+
+##### SalishSeaCast
+
+* `get_onc_ferry TWDP` failed with a 400 error
+* `crop_gribs 12` was delayed to ~10:30 due to 1 unprocessed file
+* `collect_river_data` failed for 3 of 4 USGS rivers
+  * Nisqually had obs
+
+
+
 
 * TODO:
   * storm surge and waves pages times are showing MST rather than PCT
@@ -14062,28 +14128,6 @@ Worked at ESB
 
 * TODO:
   * update VMs to 26.04
-
-
-
-TODO:
-
-* open an issue on https://github.com/TEOS-10/GSW-Python re:
-  <!-- markdownlint-disable MD031 -->
-  ```python-traceback
-  /SalishSeaCast/SalishSeaNowcast/.pixi/envs/default/lib/python3.14/site-packages/gsw/_wrapped_ufuncs.py:7511:
-    UserWarning: 'where' used without 'out', expect uninitialized memory in output. If this is intentional, use out=None.
-    return _gsw_ufuncs.sr_from_sp(SP, **kwargs)
-  /SalishSeaCast/SalishSeaNowcast/.pixi/envs/default/lib/python3.14/site-packages/gsw/_wrapped_ufuncs.py:1054:
-    UserWarning: 'where' used without 'out', expect uninitialized memory in output. If this is intentional, use out=None.
-    return _gsw_ufuncs.ct_from_pt(SA, pt, **kwargs)
-  /SalishSeaCast/SalishSeaNowcast/.pixi/envs/default/lib/python3.14/site-packages/gsw/_wrapped_ufuncs.py:6133:
-    UserWarning: 'where' used without 'out', expect uninitialized memory in output. If this is intentional, use out=None.
-    return _gsw_ufuncs.sigma0(SA, CT, **kwargs)
-  ```
-  <!-- markdownlint-enable MD031 -->
-  that arise from `make_live_ocean_files` in present `SalishSeaNowcast` environment
-  * I can't understand the code
-  * need to document versions: Python, gsw, numpy
 
 
 
@@ -14155,6 +14199,22 @@ TODO:
 
 ##### SalishSeaNowcast TODO
 
+* monitor https://github.com/TEOS-10/GSW-Python/issues/304 re:
+  <!-- markdownlint-disable MD031 -->
+  ```python-traceback
+  /SalishSeaCast/SalishSeaNowcast/.pixi/envs/default/lib/python3.14/site-packages/gsw/_wrapped_ufuncs.py:7511:
+    UserWarning: 'where' used without 'out', expect uninitialized memory in output. If this is intentional, use out=None.
+    return _gsw_ufuncs.sr_from_sp(SP, **kwargs)
+  /SalishSeaCast/SalishSeaNowcast/.pixi/envs/default/lib/python3.14/site-packages/gsw/_wrapped_ufuncs.py:1054:
+    UserWarning: 'where' used without 'out', expect uninitialized memory in output. If this is intentional, use out=None.
+    return _gsw_ufuncs.ct_from_pt(SA, pt, **kwargs)
+  /SalishSeaCast/SalishSeaNowcast/.pixi/envs/default/lib/python3.14/site-packages/gsw/_wrapped_ufuncs.py:6133:
+    UserWarning: 'where' used without 'out', expect uninitialized memory in output. If this is intentional, use out=None.
+    return _gsw_ufuncs.sigma0(SA, CT, **kwargs)
+  ```
+  <!-- markdownlint-enable MD031 -->
+  that arise from `make_live_ocean_files`
+  * WIP, should be fixed in the next release, presently using 3.6.23
 * is there a way to access `tools/bathymetry/thalweg_working.txt` without having a clone of `tools`
   beside the clone of `SalishSeaNowcast`?
 * figure out how to use `paramiko=5.0.0`
@@ -14163,8 +14223,6 @@ TODO:
   * backfill to make ERDDAP consistent
 * fix indentation of production deployments evolutions description paragraphs
 * test line numbers in example fig module code-block; see note below it
-* `FutureWarning` re: default value change for `compat` from `compat='no_conflicts'` to `compat='override'`
-  in `xarray.combine_by_coords()`; issue#390
 * `UserWarning`: no explicit representation of timezones available for np.datetime64
   from `figures/comparison/sandheads_winds.py:119` and `figures/comparison/sandheads_winds.py:127`
 * `make_turbidity_file._writeTFile()` has `dimTemplate="/results/forcing/rivers/RLonFraCElse_y2016m01d23.nc"`
