@@ -14119,6 +14119,165 @@ Worked at ESB
 
 
 
+### Week 48
+
+#### Mon 23-Nov-2026
+
+##### SalishSeaCast
+
+* `get_onc_ferry TWDP` failed with a 400 error
+* `collect_weather 12 2.5km` started getting files at ~09:30; finished at 09:56
+* `collect_river_data` failed for 3 of 4 USGS rivers
+  * Skagit had obs
+  * investigated the coincidence of 3 of 4 rivers showing no obs several day running
+    * suspicious that perhaps we are being hit by request throttling
+    * successfully ran `collect_river_data -- USGS SkagitMountVernon --data-date 2026-11-16 --debug`
+    * visited waterservices.usgs.gov to try to find announcement of change in policy and found
+      <!-- markdownlint-disable MD031 -->
+      ```text
+      WaterServices will be permanently shut down on February 22nd, 2027. Requests will be intentionally
+      slowed down and there will be intentional outages beginning in January 2027. Users must migrate to
+      https://api.waterdata.usgs.gov. Find out more about this decommissioning process on our blog.
+      https://waterdata.usgs.gov/blog/wdfn-waterservices-degradation/
+      ```
+      <!-- markdownlint-enable MD031 -->
+      * see also: https://waterdata.usgs.gov/blog/api-waterservices-decom/
+  * re-ran `collect_river_data` for all 4 rivers in bash loops from 15-22 Nov to backfill with 10s delay
+    between requests obs and edited obs file to correct sequences
+    * Nisqually still failed for 20 Nov
+    * increasing `timeout=30` in `httpx.Client.get()` improved success rate and removed the need for the 10s delay
+  * re-ran `make_runoff_file` from 15-22 Nov to improve forcing for future hindcasts
+  * upload new runoff files to `arbuts`, `optimum` & `nibi`
+* storm surge alerts from preliminary and main runs
+* Fraser River turbidity data stream started failing at 12:35
+
+
+##### SalishSeaNowcast
+
+* started work on updating `collect_river_data` to change from legacy USGS REST web service to their
+  new OGC APIs
+  * requested and received API key
+  * used https://api.waterdata.usgs.gov/docs/ogcapi/ to figure out API enough to get 21nov discharge
+    for Skagit River
+  * started updating `collect_river_data`
+  * updated `nowcast.yaml`
+  * added `USGS_API_KEY` envvar stub to `.env-skookum` and deployment docs
+  * added `USGS_API_KEY` envvar and value to `.env` on `skookum`
+
+
+
+#### Tue 24-Nov-2026
+
+##### SalishSeaCast
+
+* no Fraser River turbity obs
+  * web page and meteo obs are still updating, so maybe water sensor maintenance
+* `get_onc_ferry TWDP` failed with a 400 error
+* `upload_forcing nibi` failed due to maintenance downtime
+* `collect_river_data` succeeded with hacked 30s timeout
+  * Skagit River value landed after `make_runoff_file` ran though
+    * backfilled `make_runoff_file` and `upload_forcing` after runs completed
+* storm surge alerts from preliminary and main runs
+* resumed experimenting with Sarracenia v3 (`sr3`):
+  * see 27apr notes
+  * upgraded `/media/doug/warehouse/MEOPAR/sr3` env to Python=3.15 and sr3=3.3.1 as well as other deps
+
+
+##### SalishSeaNowcast
+
+* continued work on updating `collect_river_data` to change from legacy USGS REST web service to their
+  new OGC APIs
+  * deployed branch to `skookum` for testing in production tomorrow
+
+
+##### Miscellaneous
+
+* experimented with brine.sharcnet.ca:
+  * examples repo has some bugs, but I worked throug them
+  * connected DeepSeek to PyCharm via BYOK interface
+
+
+##### Dependency Updates
+
+* Squash-merged `dependabot` PR to update `setup-pixi` to 0.11.3 re: feature, deps & docs updates
+  * salishsea-site
+* Squash-merged `dependabot` PR to update `peter-evans/create-pull-request` to 8.1.3 re: bug fix & deps updates
+  * gha-workflows
+
+
+
+#### Wed 25-Nov-2026
+
+##### SalishSeaCast
+
+* `get_onc_ferry TWDP` failed with a 400 error
+* `get_onc_ctd SCVIP` got no salinity obs
+* `upload_forcing nibi` failed due to maintenance downtime
+* storm surge alert from preliminary run
+* no Fraser River turbity obs
+  * web page stopped updating after 24nov 04:10
+* `collect_river_data` failed because `USGS_API_KEY` wasn't in worker env
+  * after runs completed:
+    * restarted `manager` to put `USGS_API_KEY` in its env
+    * re-ran `collect_river_data` for USGS rivers
+      * noticed `USGS_API_KEY` value in INFO level log message
+        * that needs to be mitigated
+        * switched back to `main` branch in production
+    * re-ran `make_runoff_file` and `upload_forcing` after runs completed
+* storm surge alerts from main run
+  * 5.5m at Point Atkinson at 08:45 26nov with 5 km/hr wind
+* continued experimenting with Sarracenia v3 (`sr3`) on `khawla`:
+  * created default config and state/logs files directories:
+    <!-- markdownlint-disable MD031 -->
+    ```bash
+    mkdir -p ~/.config/sr3/subscribe
+    mkdir -p ~/.cache/sr3/log
+    ```
+    <!-- markdownlint-enable MD031 -->
+  * copied `~/.config/sarra/default.conf` from `skookum` to `~/.config/sr3/default.conf`
+  * added `topicPrefix v02.post` line to `~/.config/sr3/default.conf`
+  * converted `hydrometric-hpfx.conf`:
+    <!-- markdownlint-disable MD031 -->
+    ```bash
+    mkdir -p ~/.config/sarra/subscribe
+    cp /media/doug/warehouse/SalishSeaCast/SalishSeaNowcast/sarracenia/hydrometric-hpfx.conf ~/.config/sarra/subscribe/
+    pixi run sr3 convert subscribe/hydrometric-hpfx.conf
+    ```
+    <!-- markdownlint-enable MD031 -->
+    * not much difference in converted file:
+      * `expire` global option moved to the top
+      * snake case keywords were changed to dromedary case: e.g.
+        * `queue_name` to `queueName`
+      * `queueName` directive was repeated for some reason; deleted 1 instance
+      * `acceptUnmatched False` directive was added to the end of the list of `accept` directives
+        to reject any messages that aren't filtered by the accept/reject rules
+    * changed the `queueName` to `q_anonymous.sr3.hydrometric-hpfx.UBC.SalishSeaCast`
+  * commented out all except Fraser at Hope
+  * ran `sr3` in foreground mode that we need for `supervisor`:
+    * `pixi run sr3 foreground subscribe/hydrometric-hpfx.conf`
+  * tested `hrdps-continental-hpfx-v3.conf` with all except `accept .*UGRD_AGL-10m.*` commented out
+  * confirmed that symlinks in `~/.config/sr3/` work for `default.conf` and client configs
+
+
+##### SalishSeaNowcast
+
+* researched masking API key values, etc. in log messages
+  * looks like the best way is with a custom `logging` formatter:
+    * example: https://djangosnippets.org/snippets/10953/
+* updated `sarracenia` from v2 to v3:
+  * updated `pyproject.toml` and `pixi.lock`
+  * converted configs
+  * updated `supervisor.ini`
+  * updated docs
+
+
+
+
+
+* **TODO**
+  * backfill `upload_forcing robot.nibi nowcast+` for 24-25nov due to maintenance downtime
+
+
 
 * TODO:
   * storm surge and waves pages times are showing MST rather than PCT
