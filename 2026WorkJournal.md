@@ -220,7 +220,7 @@ Worked at ESB while Rita was at home
 * started changing to use Pixi for package & env mgmt; PR#121
   * `pixi init` to add `[tool.pixi.*]` tables to `pyproject.toml`
   * clean up `.gitignore`
-  * add `,gitattributes` to VCS
+  * add `.gitattributes` to VCS
   * `pixi import envs/environment-hpc.yaml --format conda-env` to get minimal packages in default environment
     * that created tables for a feature called `salishsea-cmd`
     * had to edit `pyproject.toml` to get things set up for the `default` feature
@@ -569,7 +569,7 @@ Worked at ESB
     * dependencies:
       * add comments re: `pre-commit`, `*sphinx*` and `pypi-dependencies`
   * clean up `.gitignore`
-  * add `,gitattributes`, `pixi.lock` and `pixi.toml` to VCS
+  * add `.gitattributes`, `pixi.lock` and `pixi.toml` to VCS
   * installed `pre-commit` to run from `default` env
     * `pixi run pre-commit install`
   * added `check-toml` to `.pre-commit-config.yaml`
@@ -838,7 +838,7 @@ Intake interview and VO2 max test for SPARC Program
     * dependencies:
       * add comments re: `pre-commit`, `*sphinx*` and `pypi-dependencies`
   * clean up `.gitignore`
-  * add `,gitattributes`, `pixi.lock` and `pixi.toml` to VCS
+  * add `.gitattributes`, `pixi.lock` and `pixi.toml` to VCS
   * installed `pre-commit` to run from `default` env
     * `pixi run pre-commit install`
 
@@ -1615,7 +1615,7 @@ Goofed off
         in `[project]` table, but it took a long time to find because the Pixi error message wasn't
         explicit enough
   * clean up `.gitignore`
-  * add `,gitattributes` to VCS
+  * add `.gitattributes` to VCS
   * edited `envs/environment-dev.yaml` to get minimal packages in default environment
   * `pixi import envs/environment-dev.yaml --format conda-env`
     * that created tables for a feature called `bloomcast-dev`
@@ -2713,7 +2713,7 @@ Snowfall started mid-morning
       * I think latter 2 were caused by the presence of `project.optional-dependencies`
   * `pixi workspace platform add linux-64 osx-64 win-64`
   * move Pixi environments additions in `.gitignore`
-  * add `,gitattributes` to VCS
+  * add `.gitattributes` to VCS
 
 
 #### Fri 13-Mar-2026
@@ -3460,7 +3460,7 @@ Worked at ESB
   * `pixi init` to add `[tool.pixi.*]` tables to `pyproject.toml`
   * `pixi workspace platform add linux-64 osx-64 win-64`
   * move Pixi environments additions in `.gitignore`
-  * add `,gitattributes` to VCS
+  * add `.gitattributes` to VCS
   * edit `envs/environment-dev.yaml` to hide `nodefaults` channel and dev packages
   * `pixi import -e default --format conda-env envs/environment-dev.yaml` to get minimal packages in
     `default` environment
@@ -4718,7 +4718,7 @@ Worked at ESB
   * added `workspace.exclude-newer = "14d"` to delay package version updates to avoid security patch churn
     * added `exclude-newer.Reshapr = "0d"` to prevent delay for new versions of Reshapr
   * move Pixi environments additions in `.gitignore`
-  * add `,gitattributes` to VCS
+  * add `.gitattributes` to VCS
   * edit `envs/environment-user.yaml` to  hide `nodefaults` channel, `pip`, and `--editable ../`
   * `pixi import -e default --format conda-env envs/environment-user.yaml` to get minimal packages in
     `default` environment
@@ -5678,7 +5678,7 @@ Dishika joined the group
     * got `default` and `midoss` environments
   * `pixi workspace platform add linux-64 osx-arm64 osx-64 win-64`
   * move Pixi environments additions in `.gitignore`
-  * add `,gitattributes` to VCS
+  * add `.gitattributes` to VCS
   * edit `envs/environment-user.yaml` to change to Python 3.14  hide `nodefaults` channel, `pip`,
     and `--editable ../`
   * `pixi import -e default --format conda-env envs/environment-user.yaml` to get minimal packages in
@@ -8038,7 +8038,7 @@ Worked at ESB
   * `pixi init` to add `[tool.pixi.*]` tables to `pyproject.toml`
   * `pixi workspace platform add linux-64 osx-arm64 osx-64 win-64`
   * move Pixi environments additions in `.gitignore`
-  * add `,gitattributes` to VCS
+  * add `.gitattributes` to VCS
   * edit `envs/environment-prod.yaml`
     * hide `nodefaults` channel
     * hide `pip`
@@ -13888,7 +13888,7 @@ Loop recorder implantation
   * `pixi init` to add `[tool.pixi.*]` tables to `pyproject.toml`
   * `pixi workspace platform add linux-64 osx-arm64`
   * move Pixi environments additions in `.gitignore`
-  * add `,gitattributes` to VCS
+  * add `.gitattributes` to VCS
   * edit `envs/environment-prod.yaml`
     * hide `nodefaults` channel
     * pin `python=3.14`
@@ -14272,10 +14272,86 @@ Worked at ESB
 
 
 
+#### Thu 26-Nov-2026
+
+Worked at ESB while Rita was at home
+
+##### SalishSeaCast
+
+* `get_onc_ferry TWDP` failed with a 400 error
+* `get_onc_ctd SEVIP` got no salinity obs
+* `upload_forcing nibi` failed due to maintenance downtime
+* storm surge alert from preliminary run
+* no Fraser River turbity obs
+  * web page stopped updating after 24nov 04:10
+* `collect_river_data` failed because `USGS_API_KEY` wasn't in worker env despite reverting to `main`
+  branch
+  * `update-collect_river_data` branch commit was somehow on `main` on `skookum`
+    * fixed with `git reset --hard 7d9a8af0`
+  * after runs completed:
+    * re-ran `collect_river_data` for USGS rivers
+
+    * re-ran `make_runoff_file` and `upload_forcing` after runs completed
+* storm surge alerts from main run
+  * 5.2m at Point Atkinson at 09:25 27nov with 5 km/hr wind
+* `download_weather 00 1km` stalled with 244 files collected at ~14:30
+* `crop_gribs 00 2026-11-27` didn't launch
+
+
+##### Miscellaneous
+
+* MOAD group mtg; see whiteboard
+* Phys Ocgy seminar:
+  * Morgan Griffith, "Dissolved organic carbon in the Central Arctic Ocean: Insights from isotopic analyses."
+
+
+##### erddap-datasets
+
+* planned changes to use Pixi for package & env mgmt
+  * `pixi init --import envs/environment-dev.yaml` to create `pixi.toml`
+  * cleaned up `pixi.toml`:
+    * drop `nodefaults` channel
+    * `pixi workspace platform add linux-64 osx-arm64`
+    * drop `version`
+    * add `readme`, `repository`, `documentation`
+    * dependencies:
+      * add comments re: `pre-commit`, `*sphinx*` and `pypi-dependencies`
+  * move Pixi environments additions in `.gitignore`
+  * add `.gitattributes`, `pixi.lock` and `pixi.toml` to VCS
+  * pin `python=3.15`
+  * `pixi install` created the env and the lock file
+    * add `.pixi.lock` to Git tracking
+  * change default env package pins from `*` to semver ranges
+    * `pixi upgrade --pinning-strategy semver`
+  * installed `pre-commit` to run from `default` env
+    * `pixi run pre-commit install`
+  * added `check-toml` to `.pre-commit-config.yaml`
+  * added tasks for checking xml fragements and building `datasets.xml`:
+    * `pixi task add docs make clean html`
+    * `pixi task add linkcheck make clean linkcheck`
+  * added `test` feature based on `environment-test.yaml`
+    * `pixi add --feature test pytest pytest-cov pytest-randomly tomli`
+    * `pixi workspace environment add test -f test --solve-group default`
+    * `pixi upgrade --feature test pytest pytest-cov pytest-randomly tomli`  # to get version pins
+    * `pixi run -e test pytest` ran with multiple warnings
+    * `pixi task add -f test pytest "pytest"` shortens the incantation to `pixi run pytest`
+  * deleted `environment-test.yaml`
+  * added a `test-py315` env (even though it duplicates `test`) to make GHA explicit and consistent
+    * `pixi add --feature py315 python=3.15`
+    * `pixi workspace environment add test-py315 --feature py315 --feature test`
+  * updated `check-datasets-xml` workflow
+  * added `update-pixi-lockfile` workflow
+  * deleted `requirements.txt`
+  * updated README
+  * deleted `environment-dev.yaml`
+  * added Pixi badges to README
+
+
+
 
 
 * **TODO**
-  * backfill `upload_forcing robot.nibi nowcast+` for 24-25nov due to maintenance downtime
+  * backfill `upload_forcing robot.nibi nowcast+` for 24-26nov due to maintenance downtime
 
 
 
@@ -14606,6 +14682,32 @@ Worked at ESB
   * workflows available for testing:
     * tools/SalishSeaTools
     * erddap-datasets
+  * no workflows:
+    * SOG
+    * ECget
+    * analysis-doug
+    * SOG-Bloomcast ??
+
+
+* Python 3.15:
+  * erddap-datasets
+
+  * workflows available for testing:
+    * NEMO-Cmd
+    * SalishSeaCmd
+    * AtlantisCmd
+    * MOAD/docs
+    * Reshapr
+    * gha-workflows
+    * SalishSeaCast/docs
+    * SOG-Bloomcast-Ensemble
+    * NEMO_Nowcast
+    * cookiecutter-analysis-repo
+    * PythonNotes
+    * moad_tools
+    * SalishSeaNowcast
+    * salishsea-site
+    * tools/SalishSeaTools
   * no workflows:
     * SOG
     * ECget
