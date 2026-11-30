@@ -14264,7 +14264,7 @@ Worked at ESB
 * researched masking API key values, etc. in log messages
   * looks like the best way is with a custom `logging` formatter:
     * example: https://djangosnippets.org/snippets/10953/
-* updated `sarracenia` from v2 to v3:
+* started updating `sarracenia` from v2 to v3:
   * updated `pyproject.toml` and `pixi.lock`
   * converted configs
   * updated `supervisor.ini`
@@ -14290,12 +14290,11 @@ Worked at ESB while Rita was at home
     * fixed with `git reset --hard 7d9a8af0`
   * after runs completed:
     * re-ran `collect_river_data` for USGS rivers
-
     * re-ran `make_runoff_file` and `upload_forcing` after runs completed
+  * backfilled `upload_forcing robot.nibi nowcast+` for 24-26nov due to maintenance downtime
 * storm surge alerts from main run
   * 5.2m at Point Atkinson at 09:25 27nov with 5 km/hr wind
-* `download_weather 00 1km` stalled with 244 files collected at ~14:30
-* `crop_gribs 00 2026-11-27` didn't launch
+* cleaned and rebuilt env on `skookum` to get stable operations without `bottleneck`
 
 
 ##### Miscellaneous
@@ -14308,55 +14307,188 @@ Worked at ESB while Rita was at home
 ##### erddap-datasets
 
 * planned changes to use Pixi for package & env mgmt
+
+
+
+#### Fri 27-Nov-2026
+
+##### SalishSeaCast
+
+* `get_onc_ferry TWDP` failed with a 400 error
+* `get_onc_ctd SEVIP` got no salinity obs
+* storm surge alert from preliminary run
+* no Fraser River turbity obs
+  * web page stopped updating after 24nov 04:10
+* storm surge alerts from main run
+  * 5.2m at Point Atkinson at 10:15 28nov with 2 km/hr wind from NE
+* deployed `sr3` branch to `skookum` to test `sr3`
+  * stopped and restarted `supervisor` after morning runs and before 18Z forecast downloads
+
+
+##### SalishSeaNowcast
+
+* continued updating `sarracenia` from v2 to v3:
+  * created PR#532
+  * deployed branch to `skookum` for testing
+    * stopped and restarted all automation at ~13:05 before 18Z files started to flow
+    * hydrometric files updated successfully at 13:31
+    * `sr3` downloaded 18Z files but `collect_weather 18 2.5km` didn't detect them:
+      * hacked `collect_weather` on `skookum` to change `on_moved()` event to `on_closed()`
+      * after all 528 files had landed, recovered by running:
+        `collect_weather 18 2.5km --backfill --backfill-date 2026-11-27`
+        * that caused:
+          * `crop_gribs 18` to process the files
+          * `download_weather 00 1km` to run
+          * `download_weather 12 1km` to run
+          * `collect_weather 00 2.5km` to be launched
+          * `crop_gribs 00` to be launched
+    * `sr3` downloaded 00Z files but `collect_weather 00 2.5km` didn't detect them:
+      * after all 528 files had landed, recovered by running:
+        `collect_weather 00 2.5km --backfill --backfill-date 2026-11-28`
+        * that caused:
+          * `crop_gribs 00` to process the files
+          * `collect_weather 06 2.5km` to be launched
+          * `crop_gribs 06` to be launched
+      * killed `collect_weather 06` and `crop_gribs 06`
+      * reverted to `main` branch
+      * re-ran `collect_weather 06` and `crop_gribs 06`
+
+
+##### erddap-datasets
+
+* changed to use Pixi for package & env mgmt; PR#120 - squash-merged:
   * `pixi init --import envs/environment-dev.yaml` to create `pixi.toml`
-  * cleaned up `pixi.toml`:
-    * drop `nodefaults` channel
-    * `pixi workspace platform add linux-64 osx-arm64`
-    * drop `version`
-    * add `readme`, `repository`, `documentation`
+  * cleaned up `workspace` table in `pixi.toml`:
+    <!-- markdownlint-disable MD031 -->
+    ```bash
+    pixi workspace channel remove nodefaults
+    pixi workspace platform add osx-arm64
+    pixi workspace version set 26.1
+    ```
+    <!-- markdownlint-enable MD031 -->
+    * add `readme`, `repository`
     * dependencies:
-      * add comments re: `pre-commit`, `*sphinx*` and `pypi-dependencies`
+      * add comment re: `pre-commit` for coding style and repo QA
   * move Pixi environments additions in `.gitignore`
   * add `.gitattributes`, `pixi.lock` and `pixi.toml` to VCS
   * pin `python=3.15`
-  * `pixi install` created the env and the lock file
-    * add `.pixi.lock` to Git tracking
   * change default env package pins from `*` to semver ranges
     * `pixi upgrade --pinning-strategy semver`
+  * added `check-toml` to `.pre-commit-config.yaml`
   * installed `pre-commit` to run from `default` env
     * `pixi run pre-commit install`
-  * added `check-toml` to `.pre-commit-config.yaml`
   * added tasks for checking xml fragements and building `datasets.xml`:
-    * `pixi task add docs make clean html`
-    * `pixi task add linkcheck make clean linkcheck`
+    <!-- markdownlint-disable MD031 -->
+    ```bash
+    pixi task add check-datasets-xml "python -m check_datasets_xml"
+    pixi task add build-datasets-xml "python -m build_datasets_xml"
+    ```
+    <!-- markdownlint-enable MD031 -->
   * added `test` feature based on `environment-test.yaml`
-    * `pixi add --feature test pytest pytest-cov pytest-randomly tomli`
+    * `pixi add --feature test lxml python=3.15 pyyaml rich structlog`
     * `pixi workspace environment add test -f test --solve-group default`
-    * `pixi upgrade --feature test pytest pytest-cov pytest-randomly tomli`  # to get version pins
-    * `pixi run -e test pytest` ran with multiple warnings
-    * `pixi task add -f test pytest "pytest"` shortens the incantation to `pixi run pytest`
+    * `pixi upgrade --feature test lxml python pyyaml rich structlog`  # to get version pins
+  * deleted `environment-dev.yaml`
   * deleted `environment-test.yaml`
-  * added a `test-py315` env (even though it duplicates `test`) to make GHA explicit and consistent
-    * `pixi add --feature py315 python=3.15`
-    * `pixi workspace environment add test-py315 --feature py315 --feature test`
   * updated `check-datasets-xml` workflow
   * added `update-pixi-lockfile` workflow
   * deleted `requirements.txt`
   * updated README
-  * deleted `environment-dev.yaml`
-  * added Pixi badges to README
+* deployed update to `skookum`
+  * delete `erddap-datasets-dev` mambe env from `skookum` and `khawla`
 
 
 
+#### Sat 28-Nov-2026
+
+##### SalishSeaCast
+
+* `get_onc_ferry TWDP` failed with a 400 error
+* `get_onc_ctd SEVIP` got no salinity obs
+* storm surge alert from preliminary run
+  * 5.2m at Point Atkinson at 11:05 29nov with 5 km/hr wind from NNE
+* no Fraser River turbity obs
+  * web page stopped updating after 24nov 04:10
+* `crop_gribs 12` was delayed to ~10:25 due to 1 unprocessed file
+* `collect_river_data` failed for USGS river because I forgot to add 20s timeout after reverting to `main`
+  * while waiting for `crop_gribs 12` to complete:
+    * re-ran `collect_river_data` for USGS rivers
+    * re-ran `make_runoff_file`
+* storm surge alerts from main run
+  * 5.2m at Point Atkinson at 11:05 29nov with 5 km/hr wind from NNE
+* continued testing/debugging `sr3`
 
 
-* **TODO**
-  * backfill `upload_forcing robot.nibi nowcast+` for 24-26nov due to maintenance downtime
+##### SalishSeaNowcast
+
+* killed `collect_weather 18` and `crop_gribs 18`
+* changed to `sr3` branch
+* monitored `/SalishSeaCast/datamart/` directories with `watchmedo`:
+  * learned that downloaded files are no longer created as hidden `.tmp` files then renamed;
+    confirms why `on_moved()` event is not triggered
+  * changed to `on_closed()`
+  * re-ran `collect_weather 18` and `crop_gribs 18`
+  * learned that there are multiple `on_closed()` events triggered for each HRDPS file downloaded
+    * that caused `collect_weather 18` to move a set of empty files to `/results/forcing/...`
+    * the one unique event at the end of each file download appears to be `on_attrib()` for file
+      metadata modification
+  * upgraded to `watchdog=7.1.1` in `default` env
+  * changed to `on_attrib()`
+  * re-ran `collect_weather 00` and `crop_gribs 00`
+  * deleted `/results/forcing/atmospheric/continental2.5/GRIB/20261128/18/`
+  * ran `collect_weather 18 2.5km --backfill` to get files cropped
+* `collect_weather 00` and `crop_gribs 00` were successful !!!
+
+
+##### Miscellaneous
+
+* joined Google Developer Program
+  * started Getting Started with Google Antigravity codelab to get $5 of cloud credits
+    * installed Antigravity desktop on `khawla` from tarball
+    * played with personal assistance agent features like news reports
+    * played with agent scheduling via `/schedule` and Automations interface
+    * tried to install `cloudrun` MCP server - required `npm`
+    * tried to install `GitHub` MCP server - requires a personal access token and Docker
+
+
+
+#### Sun 29-Nov-2026
+
+##### SalishSeaCast
+
+* `get_onc_ferry TWDP` failed with a 400 error
+* `get_onc_ctd SEVIP` got no salinity obs
+* `get_onc_ctd SCVIP` got no salinity obs
+* storm surge alert from preliminary run
+* no Fraser River turbity obs
+  * web page stopped updating after 24nov 04:10
+* `crop_gribs` has succeeded without unprocessed files delays since 00Z
+  * 20nov 00Z was delayed by 1 unprocessed file ☹️
+* storm surge alert from main run
+  * 5.4m at Point Atkinson at 11:55 30nov with 6 km/hr wind from NNE
+* expermented with `hrdps-west-1km-dd-alpha-v3`:
+  * learned that `dd.alpha.meteo.gc.ca` now uses `ampqs://`
+  * started client to listen for 1lm 12Z forecast files
+    * they started flowing at 11:01 !!!!
+    * forecast duration is now 48h
+
+
+##### Miscellaneous
+
+* continued Getting Started with Google Antigravity codelab:
+  * vide-coded `gnews` app in `~/agy2-projects/my-first-project/`
+* experimented with Antigravity CLI in a gcloud VM:
+  * could only use it in web console because I couldn't figure out how to get a local ssh key installed
+    on the VM
+  * cost $0.34 including storage for stopped VM
+  * confirmed that start-up script is a thing
+
 
 
 
 * TODO:
   * storm surge and waves pages times are showing MST rather than PCT
+  * residual in text doesn't match value on graph
 
 
 ##### `arbutus` Migration
@@ -14434,6 +14566,17 @@ Worked at ESB while Rita was at home
 
 ##### SalishSeaNowcast TODO
 
+* change from `download_weather [00|12] 1km` to `collect_weather [00|12] 1km`:
+  * change 1km forecast duration from 36 to 48 hours
+  * update `credentials.conf` to `amqps://anonymous:anonymous@dd.alpha.meteo.gc.ca`
+  * update `hrdps-west-1km-dd-alpha-v3.conf`:
+    * `broker amqps://dd.alpha.meteo.gc.ca/`
+    * `directory /SalishSeaCast/datamart/hrdps-west/1km/`
+  * update deployment docs
+  * start `collect_weather 00 1km` when `collect_weather 18 2.5km` finishes
+    * typical start time for 00Z 1km files is 23:00 PCT
+  * start `collect_weather 12 1km` when `collect_weather 06 2.5km` finishes
+    * typical start time for 12Z 1km files is 11:00 PCT
 * monitor https://github.com/TEOS-10/GSW-Python/issues/304 re:
   <!-- markdownlint-disable MD031 -->
   ```python-traceback
@@ -14654,8 +14797,8 @@ Worked at ESB while Rita was at home
   * moad_tools - done 4jun26 in PR#135
   * SalishSeaNowcast - done 25jul26 in PR#477
   * salishsea-site - done 17nov26 in PR#192-194
+  * erddap-datasets - done 27nov26 in PR#120
 
-  * erddap-datasets
   * tools/SalishSeaTools
   * SOG
   * ECget
@@ -14678,10 +14821,10 @@ Worked at ESB while Rita was at home
   * moad_tools - done 4jun26 in PR#135 (via migration to Pixi)
   * SalishSeaNowcast - done 25jul26 in PR#477
   * salishsea-site - done 18nov26 in PR#192 (via migration to Pixi)
+  * erddap-datasets - jumped to 3.15 on 27nov26 in PR#120 (via migration to Pixi)
 
   * workflows available for testing:
     * tools/SalishSeaTools
-    * erddap-datasets
   * no workflows:
     * SOG
     * ECget
@@ -14690,7 +14833,7 @@ Worked at ESB while Rita was at home
 
 
 * Python 3.15:
-  * erddap-datasets
+  * erddap-datasets - done 27nov26 in PR#120 (via migration to Pixi)
 
   * workflows available for testing:
     * NEMO-Cmd
