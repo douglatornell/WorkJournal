@@ -14689,6 +14689,49 @@ Worked at ESB while Rita was at home
 
 
 
+#### Thu 3-Dec-2026
+
+Worked at ESB
+
+##### SalishSeaCast
+
+* `get_onc_ferry TWDP` failed with a 400 error
+* `get_onc_ctd SEVIP` got no salinity obs
+* no Fraser River turbity obs
+  * obs data stream resume before 11:10
+* `collect_river_data` for USGS rivers worked, but Nisqually obs landed ~1s after `make_runoff_file`
+  * re-ran `make_runoff_file` and `upload_forcing` manually after nowcast/forecast runs
+
+
+##### Miscellaneous
+
+* added `tmux` to `gcloud-tools` VM startup script
+  * looked at `herdr`; it's like a multi-machine `tmux` for agents
+* MOAD group mtg; see whiteboard
+* UBC/IOS modeling mtg:
+  * proposals and plans roundtable:
+    * Laura is pitching a 3y program to deploy SCHISM for at least the central coast to provide better
+      fjords coverage
+    * Amber is pitching a machine learning program that will hire the graph neural network guy Susan hacked with
+* Phys Ocgy seminar:
+  * Yanxu Chen, Dalhousie
+  * "Seasonal Amplification of Eddy-Induced Air–Sea CO₂ Flux Variability in the Subpolar North Atlantic."
+
+
+##### `.readthedocs.yaml` updates
+
+* change `build.os` to `ubuntu-26.04`:
+  * AtlantisCmd - done 3dec26 in PR#160
+  * NEMO-Cmd - done 3dec26 in PR#181
+  * NEMO_Nowcast - done 3dec26 in PR#123
+  * Reshapr - done 3dec26 in PR#229
+  * SalishSeaCmd - done 3dec26 in PR#173
+  * SalishSeaCast/docs - done 3dec26 in PR#105
+  * salishsea-site - done 3dec26 in PR#199
+  * MOAD/docs - done 3dec26 in PR#98
+  * moad_tools - done 3dec26 in PR#169
+
+
 
 
 
@@ -14707,18 +14750,13 @@ Worked at ESB while Rita was at home
 ##### `.readthedocs.yaml` updates
 
 * change `build.os` to `ubuntu-26.04`:
-  * AtlantisCmd
-  * ECget
-  * NEMO-Cmd
-  * NEMO_Nowcast
-  * Reshapr
-  * SalishSeaCmd
-  * SalishSeaCast/docs
-  * tools
   * SalishSeaNowcast
-  * salishsea-site
-  * MOAD/docs
-  * moad_tools
+  * tools
+    * uses `mambaforge-23.11`
+    * delay until after packing upgrade and Pixi migration
+  * ECget - started 3dec26 in PR#61
+    * readthedocs build of PR#61 failed; maybe due to `mambaforge-23.11`
+    * delay until after packaging upgrade and Pixi migration
 
 
 
