@@ -14480,8 +14480,214 @@ Worked at ESB while Rita was at home
 * experimented with Antigravity CLI in a gcloud VM:
   * could only use it in web console because I couldn't figure out how to get a local ssh key installed
     on the VM
-  * cost $0.34 including storage for stopped VM
+  * cost $0.38 including storage for stopped VM
   * confirmed that start-up script is a thing
+
+
+
+### Week 49
+
+#### Mon 30-Nov-2026
+
+##### SalishSeaCast
+
+* `get_onc_ferry TWDP` failed with a 400 error
+* `get_onc_ctd SEVIP` got no salinity obs
+* storm surge alert from preliminary run
+  * 5.3m at Point Atkinson at 12:35 01dec with 6 km/hr wind from SSW
+* no Fraser River turbity obs
+  * web page stopped updating after 24nov 04:10
+* `collect_river_data` for USGS rivers worked, but values landed ~2s after `make_runoff_file`
+  * re-ran `make_runoff_file` and `upload_forcing` manually
+* storm surge alert from main run
+  * 5.25m at Point Atkinson at 12:35 01dec with 6 km/hr wind from SSW
+
+
+##### SalishSeaNowcast
+
+* finished migration to `sr3`
+  * squash-merged PR#532
+* started changing HRDPS 1km forecast file collection from `download_weather` to `collect_weather`; PR#533
+  * on `skookum`:
+    <!-- markdownlint-disable MD031 -->
+    ```bash
+    mkdir /SalishSeaCast/datamart/hrdps-west/1km/
+    rm -rf /SalishSeaCast/datamart/hrdps-west/00
+    rm -rf /SalishSeaCast/datamart/hrdps-west/06
+    rm -rf /SalishSeaCast/datamart/hrdps-west/12
+    rm -rf /SalishSeaCast/datamart/hrdps-west/18
+    ```
+    <!-- markdownlint-enable MD031 -->
+    * updated `credentials.conf` to `amqps://anonymous:anonymous@dd.alpha.meteo.gc.ca`
+  * changed 1km forecast duration from 36 to 48 hours
+  * updated `hrdps-west-1km-dd-alpha-v3.conf`:
+    * `broker amqps://dd.alpha.meteo.gc.ca/`
+    * `directory /SalishSeaCast/datamart/hrdps-west/1km/`
+  * changed from `download_weather [00|12] 1km` to `collect_weather [00|12] 1km`:
+    * start `collect_weather 00 1km` when `collect_weather 18 2.5km` finishes
+      * typical start time for 00Z 1km files is 23:00 PCT
+    * start `collect_weather 12 1km` when `collect_weather 06 2.5km` finishes
+      * typical start time for 12Z 1km files is 11:00 PCT
+  * updated deployment docs
+
+
+##### Miscellaneous
+
+* continued experiments with Antigravity CLI in gcloud VM:
+  * notes for start-up script:
+    <!-- markdownlint-disable MD031 -->
+    ```bash
+    #! /bin/bash
+    # as root
+    apt update
+    apt install -y mg
+    su djlatornell_gmail_com
+    # install Anitgravity
+    curl -fsSL https://antigravity.google/cli/install.sh | bash
+    cat <<EOF >> $HOME/.bashrc
+    export PATH="/home/djlatornell_gmail_com/.local/bin:$PATH"
+    EOF
+    # allow Antigravity to use auto mode
+    sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+    # install Pixi
+    curl -fsSL https://pixi.sh/install.sh | sh
+    cat <<EOF >> $HOME/.bashrc
+    eval "$(pixi completion --shell bash)"
+    EOF
+    # install modern Rust utils
+    pixi global install bat fd-find ripgrep
+    ```
+    <!-- markdownlint-enable MD031 -->
+  * setup for `gnews` vibe-coding test:
+    <!-- markdownlint-disable MD031 -->
+    ```bash
+    mkdir -p ~/agy-cli-projects/gnews
+    cd ~/agy-cli-projects/gnews
+    pixi init --format pyproject
+    pixi add gh
+    ```
+    <!-- markdownlint-enable MD031 -->
+  * learned of agent skill for `gh`:
+    * `gh skill install cli/cli gh --scope user`
+    * `agy` says that it is minimally useful for basic git workflows
+  * authenticated `gh` with newly created repository-scoped fine-grained PAT:
+    <!-- markdownlint-disable MD031 -->
+    ```bash
+    export GH_TOKEN="github_pat_..."
+    pixi run -e dev gh auth status
+    ```
+    <!-- markdownlint-enable MD031 -->
+    * needs to be done before starting `agy` session
+* created `gcloud` private repo for tooling to manage Google Cloud VMs:
+  * https://github.com/douglatornell/gcloud
+  * `pixi init`
+  * `pixi add python =3.14 google-cloud-sdk`
+    * because the sdk doesn't support Python 3.15 yet
+  * `gcloud init`
+    * authenticate via browser
+    * selected cloud project: `antigravity-test-516200`
+    * selected default region/zone: northamerica-northeast2-a (Toronto)
+
+
+
+## December
+
+<!-- markdownlint-disable MD001 -->
+#### Tue 1-Dec-2026
+<!-- markdownlint-enable MD001 -->
+
+##### SalishSeaCast
+
+* `get_onc_ferry TWDP` failed with a 400 error
+* `get_onc_ctd SEVIP` got no salinity obs
+* storm surge alert from preliminary run
+  * 5.1m at Point Atkinson at 12:35 02dec with 5 km/hr wind from SSW
+* no Fraser River turbity obs
+  * web page resumed updating before 1dec 04:10
+* HRDPS 12Z 2.5km files started to arrive at 08:52
+* `download_live_ocean` timed out at ~12:50
+  * email from Kate at ~11:56 that there were data centre problems
+  * re-ran at ~12:55
+  * finished successfully at 14:53
+* storm surge alert from main run
+  * 5.1m at Point Atkinson at 13:15 02dec with 4 km/hr wind from SSW
+
+
+##### Miscellaneous
+
+* continued experiments with Antigravity CLI in gcloud VM:
+  * continued work on `gcloud` private repo for tooling to manage Google Cloud VMs:
+    * audited `source /media/doug/warehouse/gcloud/.pixi/envs/default/share/google-cloud-sdk-594.0.1-0/install.sh`
+      then ran it to add path and completions clauses to `.bashrc` so that `pixi shell` activates completions
+    * learned that `n4-standard-4` machine type is available in `northamerica-northeast2-[b|c]` zones
+    * learned that code to create a VM is *a lot*; better to use the web console
+      * that kills the ideas of using local file start-up scripts
+        * storing start-up scripts in a Cloud Storage bucket will probably work
+          * cost estimate is C$0.04/mo
+    * learned more about start-up scripts:
+    * created `gce-vm-startup-scripts` bucket in `northamerica-northeast2`
+      * to use it for VM, create metadata item `startup-script-url` with value `gs://gce-vm-startup-scripts/agy-vm-startup.sh`
+      * successfully started VM that uses it
+
+
+
+#### Wed 2-Dec-2026
+
+##### SalishSeaCast
+
+* `get_onc_ferry TWDP` failed with a 400 error
+* `get_onc_ctd SEVIP` got no salinity obs
+* storm surge alert from preliminary run
+  * 5.1m at Point Atkinson at 13:35 03dec with no wind
+* no Fraser River turbity obs
+  * web page resumed updating before 1dec 04:10
+* `crop_gribs 12` was delayed until 10:25 by 1 unprocessed file
+* `collect_river_data` for USGS rivers worked, but Skagit obs landed ~1s after `make_runoff_file`
+  * re-ran `make_runoff_file` and `upload_forcing` manually after nowcast/forecast runs
+* storm surge alert from main run
+  * 5.0m at Point Atkinson at 13:45 02dec with no wind
+* deployed change to `sr3` and test `collect_weather-1km` branch on `skookum`:
+  * wait for `make_plots nemo research` to finish
+  * killed `collect_weather 18 2.5km` and `crop_gribs 18`
+  * `rmdir /results/forcing/atmospheric/continental2.5/GRIB/20261202/18/`
+  * shutdown `supervisor` on `skookum`
+  * switched back to `main` and pulled changes
+  * switched to `collect_weather-1km` branch
+  * restored 20s timout in `collect_river_data`
+  * started `supervisor`
+    * `sr3 foreground` processes don't respond well to `supervisor` stops
+      * had to use `sr3 stop --dangerWillRobinson=1 ...`
+  * re-ran `collect_weather 18 2.5km` and `crop_gribs 18`
+  * run `download_weather [00|12] 1km` to get today's files after we see `collect_weather 00 1km` start
+
+
+##### Miscellaneous
+
+* continued experiments with Antigravity CLI in gcloud VM:
+  * continued work on `gcloud` private repo for tooling to manage Google Cloud VMs:
+    * renamed repo to `gcloud-tools` so that it doesn't have a namespace collision with the `gcloud` CLI
+    * renamed `agy-vm-startup.sh` to `startup-install-mg.sh`
+    * created `create-vm.sh` that can be run locally to create a VM and run `startup-install-mg.sh`
+      via metadata injection
+    * started docs of tooling and workflows in README
+    * created `home-init.sh` to do the things that need to be done on every VM after the first login
+      that creates `$HOME/`:
+      * set `mg` as default editor
+      * add `rm -i` alias
+      * `git` configuration:
+        * `user.name`
+        * `core.editor=mg`
+        * `pull.rebase=true`
+      * install Anitgravity CLI and allow it to use auto mode
+      * install Pixi and enable its autocompletions
+      * install modern Rust utils: `bat` `fd-find` `ripgrep`
+
+      * reload `.bashrc`
+
+      * reminder to set `user.email` for workspace
+      * reminder to set personal access token for workspace repo in
+
+
 
 
 
@@ -14566,17 +14772,6 @@ Worked at ESB while Rita was at home
 
 ##### SalishSeaNowcast TODO
 
-* change from `download_weather [00|12] 1km` to `collect_weather [00|12] 1km`:
-  * change 1km forecast duration from 36 to 48 hours
-  * update `credentials.conf` to `amqps://anonymous:anonymous@dd.alpha.meteo.gc.ca`
-  * update `hrdps-west-1km-dd-alpha-v3.conf`:
-    * `broker amqps://dd.alpha.meteo.gc.ca/`
-    * `directory /SalishSeaCast/datamart/hrdps-west/1km/`
-  * update deployment docs
-  * start `collect_weather 00 1km` when `collect_weather 18 2.5km` finishes
-    * typical start time for 00Z 1km files is 23:00 PCT
-  * start `collect_weather 12 1km` when `collect_weather 06 2.5km` finishes
-    * typical start time for 12Z 1km files is 11:00 PCT
 * monitor https://github.com/TEOS-10/GSW-Python/issues/304 re:
   <!-- markdownlint-disable MD031 -->
   ```python-traceback
