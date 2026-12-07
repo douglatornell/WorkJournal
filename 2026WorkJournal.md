@@ -14698,7 +14698,7 @@ Worked at ESB
 * `get_onc_ferry TWDP` failed with a 400 error
 * `get_onc_ctd SEVIP` got no salinity obs
 * no Fraser River turbity obs
-  * obs data stream resume before 11:10
+  * obs data stream resumed before 11:10
 * `collect_river_data` for USGS rivers worked, but Nisqually obs landed ~1s after `make_runoff_file`
   * re-ran `make_runoff_file` and `upload_forcing` manually after nowcast/forecast runs
 
@@ -14732,6 +14732,175 @@ Worked at ESB
   * moad_tools - done 3dec26 in PR#169
 
 
+##### SalishSeaNowcast
+
+* continued changing HRDPS 1km forecast file collection from `download_weather` to `collect_weather`; PR#533
+  * changed sequencing in next workers to launch `00 1km` on completion of `12 1km` and vice versa
+  * on `skookum`:
+    * pull changes on branch in testing
+    * restarted `manager` to load updated `next_workers` module
+
+
+
+#### Fri 4-Dec-2026
+
+##### SalishSeaCast
+
+* `get_onc_ferry TWDP` failed with a 400 error
+* `get_onc_ctd SEVIP` got no salinity obs
+* realized and confirmed that `collect_weather 12 1km` started before midbight was going to move files
+  to 3dec instead of 4dec
+  * killed and restarted `collect_weather 12 1km` at ~08:15
+* insufficient 3dec Fraser River turbity obs
+  * data stream resumed on 4dec
+* `collect_river_data` for USGS rivers finihsed before `make_runoff_file` needed data
+* `make_plots newm nowcast-green research` failed with DAP error; re-ran manually
+
+
+##### SalishSeaNowcast
+
+* continued changing HRDPS 1km forecast file collection from `download_weather` to `collect_weather`; PR#533
+  * improved help text for `collect_weather --backfill`
+  * renamed `collect_weather --backfill-date` to `--fcst-date` with default value of present day and
+    removed calculation of forecast date via `arrow.utcnow()`
+  * updated `next_workers` to add `--fcst-date` for 4 cases that cross day boundaries:
+    * launcing `collect_weather 06 2.5km` after `collect_weather 00 2.5km`
+    * launcing `collect_weather 12 1km` after `collect_weather 00 1km`
+    * launcing `collect_weather 00 1km` after `collect_weather 12 1km`
+    * launcing `collect_weather 00 2.5km` after `collect_weather 18 2.5km`
+  * on `skookum`:
+    * pull changes on branch in testing
+    * stopped and restarted `collect_weather 00 1km 2026-12-05`
+    * restarted `manager` to load updated `next_workers` module
+    * `collect_weather 00 2.5km --fcst-date 2026-12-05` launched successfully after `collect_weather 18 2.5km`
+
+
+##### Dependency Updates
+
+* Squash-merged `update-pixi-lockfile` PRs:
+  * moad_tools
+  * NEMO_Nowcast
+  * gha-workflows
+  * AtlantisCmd
+  * MOAD/docs
+  * NEMO-Cmd
+  * SOG-Bloomcast-Ensemble
+  * SalishSeaCast/docs
+  * salishsea-site
+    * upgraded to `sentry_sdk=3.0.2` *watch for breakage`
+  * erddap-datasets
+
+  * SalishSeaNowcast
+    * wants to upgrade to `metpx-sr3=3.4.0` which has a timeout issue I don't want to deal with
+      that is supposed to be resolved in the next released
+    **TODO**
+      * review other upgrades to do manually
+  * Reshapr
+    * Python downgraded from 3.14.8 to 3.13.18 for linux64 ???
+  * SalishSeaCmd
+    * Python upgraded to 3.15 before I'm ready
+      * need to pin <3.next
+
+
+##### NEMO_Nowcast
+
+* started work on adding a `MaskingSensitiveDataFormatter`; PR#125
+  * first test of using `agy` in a glcoud VM for real work
+
+
+agy --conversation=6b398503-4934-42b7-b61e-281983b51012
+
+
+
+#### Sat 5-Dec-2026
+
+##### SalishSeaCast
+
+* `get_onc_ferry TWDP` failed with a 400 error
+* `get get_vfpa_hadcp` failed due to no MMSI column in message
+* `get_onc_ctd SEVIP` obs data stream resumed on 4dec
+* `collect_weather 00 1km` worker was MIA but files were downloaded:
+  * maybe due to running from shell in VSCode session on `khawla` that briefly disconnected
+  * ran `collect_weather 12 1km` at ~08:05
+  * ran `collect_weather 00 1km --backfill` to recover
+* `collect_river_data` for USGS rivers worked, but Skagit obs landed <1s after `make_runoff_file`
+  * re-ran `make_runoff_file` and `upload_forcing` manually after nowcast/forecast runs
+* `collect_weather 12 1km` succeeded and launched `collect_weather 00 1km 2026-12-06`
+
+
+##### SalishSeaNowcast
+
+* finished changing HRDPS 1km forecast file collection from `download_weather` to `collect_weather`
+  * PR#533 - squash-merged
+  * on `skookum`:
+    * switched to `main` and pulled changes
+    * restarted `manager` to load updated `next_workers` module
+    * deleted `/SalishSeaCast/sarracenia-env`
+
+
+
+#### Sun 6-Dec-2026
+
+##### SalishSeaCast
+
+* `get_onc_ferry TWDP` failed with a 400 error
+* `get get_vfpa_hadcp` failed due to no MMSI column in message
+* `collect_weather 00 1km` succeeded and launched `collect_weather 12 1km 2026-12-06`
+* `collect_river_data` for USGS rivers worked, but Skagit & Greenwater obs landed ~2s after `make_runoff_file`
+  * re-ran `make_runoff_file` and `upload_forcing` manually after nowcast/forecast runs
+
+
+##### Miscellaneous
+
+* experimented with UBC ssh proxy service:
+  * created new ed25519 key pair
+    * uploaded publich key to service key registry
+    * added key pair to 1Password
+  * added `ubc-ssh-proxy` host to `khawla` ssh config
+  * added `ProxyJump ubc-ssh-proxy` to `smelt` and `salish` entries to test
+* installed and configured NFS server on `lizzy` to make `warehouse` shared storage more easily accessible
+  on `khawla`
+  * installed NFS server and bind-mounted `/media/doug/warehouse/shared` at `/export/shared`
+    <!-- markdownlint-disable MD031 -->
+    ```bash
+    sudo apt update
+    sudo apt install nfs-common nfs-kernel-server
+    sudo mkdir -p /export/shared
+    sudo mount --bind /media/doug/warehouse/shared /export/shared
+    ```
+    <!-- markdownlint-enable MD031 -->
+  * updated `/etc/exports`:
+    <!-- markdownlint-disable MD031 -->
+    ```text
+    /export        10.0.0.0/8(rw,fsid=0,insecure,no_subtree_check,async)
+    /export/shared 10.0.0.0/8(rw,nohide,insecure,no_subtree_check,async)
+    ```
+    <!-- markdownlint-enable MD031 -->
+  * started the NFS serve:
+    <!-- markdownlint-disable MD031 -->
+    ```bash
+    sudo systemctl daemon-reload
+    sudo systemctl start nfs-kernel-server.service
+    ```
+    <!-- markdownlint-enable MD031 -->
+  * set up mountpoint on `khawla`:
+    <!-- markdownlint-disable MD031 -->
+    ```bash
+    sudo update
+    sudo apt install nfs-common
+    sudo mkdir /mnt/lizzy-shared
+    sudo mount -t nfs -o proto=tcp,port=2049 10.0.0.81:/shared /mnt/lizzy-shared
+    ```
+    <!-- markdownlint-enable MD031 -->
+  * updated `/etc/fstab` to mount `/mnt/lizzy-shared` on boot:
+    <!-- markdownlint-disable MD031 -->
+    ```text
+    10.0.0.81:/shared  /mnt/lizzy-shared  nfs4  defaults  0  2
+    ```
+    <!-- markdownlint-enable MD031 -->
+
+
+
 
 
 
@@ -14751,6 +14920,10 @@ Worked at ESB
 
 * change `build.os` to `ubuntu-26.04`:
   * SalishSeaNowcast
+    * wants to upgrade to `metpx-sr3=3.4.0` which has a timeout issue I don't want to deal with
+      that is supposed to be resolved in the next released
+    **TODO**
+      * review other upgrades to do manually
   * tools
     * uses `mambaforge-23.11`
     * delay until after packing upgrade and Pixi migration
@@ -14775,7 +14948,6 @@ Worked at ESB
 ##### SalishSeaCast TODO
 
 * delete `/SalishSeaCast/nowcast-env` from `skookum`
-* delete `/SalishSeaCast/sarracenia-env` from `skookum`
 
 
 
@@ -14829,7 +15001,6 @@ Worked at ESB
 * is there a way to access `tools/bathymetry/thalweg_working.txt` without having a clone of `tools`
   beside the clone of `SalishSeaNowcast`?
 * figure out how to use `paramiko=5.0.0`
-* fix help text for `collect_weather --backfill` option: move immediately instead of waiting for downloads
 * add O2 to ONC CTD obs collection
   * backfill to make ERDDAP consistent
 * fix indentation of production deployments evolutions description paragraphs
