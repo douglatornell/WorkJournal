@@ -14799,16 +14799,13 @@ Worked at ESB
     * Python downgraded from 3.14.8 to 3.13.18 for linux64 ???
   * SalishSeaCmd
     * Python upgraded to 3.15 before I'm ready
-      * need to pin <3.next
+      * need to pin <3.15
 
 
 ##### NEMO_Nowcast
 
 * started work on adding a `MaskingSensitiveDataFormatter`; PR#125
   * first test of using `agy` in a glcoud VM for real work
-
-
-agy --conversation=6b398503-4934-42b7-b61e-281983b51012
 
 
 
@@ -14898,6 +14895,228 @@ agy --conversation=6b398503-4934-42b7-b61e-281983b51012
     10.0.0.81:/shared  /mnt/lizzy-shared  nfs4  defaults  0  2
     ```
     <!-- markdownlint-enable MD031 -->
+
+
+
+### Week 50
+
+#### Mon 7-Dec-2026
+
+##### SalishSeaCast
+
+* `get_onc_ferry TWDP` failed with a 400 error
+* `make_plots wwatch3 forecast2` failed due to DAP error
+* `collect_river_data` for USGS rivers worked, but Nisqually & Greenwater obs landed ~2s after `make_runoff_file`
+  * re-ran `make_runoff_file` and `upload_forcing` manually after nowcast/forecast runs
+
+
+##### Miscellaneous
+
+* replied to email from Charlie about running NEMO on `arbutus`
+* NEMO seminar:
+  * Hauke Blanken
+    * "Impact of atmospheric forcing resolution on surface drift trajectory modelling in a network of narrow, steep-walled fjords"
+  * Inge Deschepper, Caio Novais Fernandes Da Silva, Natasha Ridenour
+    * "Introducing the Canadian Ocean Modelling Forum"
+      * https://github.com/Canadian-Ocean-Modelling-COM
+* upgraded to PyCharm 2026.3.1 on `khawla`
+* first attempt to launch VSCode remote session `skookum` failed with `AllowTcpForwardingDisabled`
+  * suspect that this is due to `ubc-ssh-proxy`
+
+
+##### SalishSeaNowcast
+
+* started testing and reviewing `NEMO_Nowcast` PR#125 re: `URLMaskingFormatter`
+  * had to do a dance to get the `NEMO_Nowcast` branch into my dev env:
+    <!-- markdownlint-disable MD031 -->
+    ```bash
+    pixi add --pypi --git  https://github.com/43ravens/NEMO_Nowcast.git NEMO_Nowcast --branch feature/url-masking-formatter
+    pixi install -e dev
+    ```
+    <!-- markdownlint-enable MD031 -->
+  * had agent do minor docs cleanups from review
+  * squash-merged PR
+  * restored `NEMO_Nowcast` dep to `main` branch into my dev env:
+    <!-- markdownlint-disable MD031 -->
+    ```bash
+    pixi add --pypi --git  https://github.com/43ravens/NEMO_Nowcast.git NEMO_Nowcast
+    pixi install -e dev
+    ```
+    <!-- markdownlint-enable MD031 -->
+  * resumed production testing:
+    <!-- markdownlint-disable MD031 -->
+    ```bash
+    git switch update-collect_river_data
+    git pull --rebase
+    pixi install  # to update NEMO_Nowcast
+    collect_river_data -- USGS SkagitMountVernon --data-date 2026-12-06 --debug  ## confirmed API key masking
+    # remove extra line from /results/forcing/rivers/observations/Skagit_MountVernon_flow
+    supervisorctl -c $NOWCAST_CONFIG/supervisord.ini restart manager  # load updated logging config
+    ```
+    <!-- markdownlint-enable MD031 -->
+
+
+##### Dependency Updates
+
+* Squash-merged `pre-commit` PRs to update `black` to 26.12.0 re: feature, deps & docs updates:
+  * NEMO_Nowcast
+  * NEMO_Cmd
+  * erddap-datasets
+  * SalishSeaCmd
+  * SOG-Bloomcast-Ensemble
+  * salishsea-site
+  * SalishSeaTools
+  * MoaceanParcels
+  * gha-workflows
+  * cookiecutter-MOAD-pypkg
+  * moad_tools
+  * Reshapr
+  * AtlantisCmd
+* Squash-merged `depenabot` PRs to update `filelock` to 4.3.0 re: multiple vulnerabilities:
+  * SalishSeaTools
+  * cookiecutter-MOAD-pypkg
+  * FUN
+  * MoaceanParcels
+
+
+
+#### Tue 8-Dec-2026
+
+##### SalishSeaCast
+
+* `get_onc_ferry TWDP` failed with a 400 error
+* token masking in `get_ocn_ctd` and `get_onc_twdp` didn't work
+  * restarted `log_aggregator` at ~08:20
+* `collect_river_data` for USGS rivers finished before `make_runoff_file` was launched
+  * API key was not masked in log; manually masked it
+* email from Kate says that LiveOcean failed this morning and she can't re-run it until after 17:00
+  due to datacentre maintenance
+  * killed `download_live_ocean`
+  * persisted 7dec26 extraction directory as 8dec26
+  * manually ran `make_live_ocean_files` at ~11:50 to restart automation
+
+  * try to re-run `download_live_ocean` after 17:00 so that we have boundary conditions for hindcasts
+* after runs, stop and restart all automation to try to get API key masking working
+  * remember that `sr3` clients have to be explicitly stopped after `supervisor` is shutdown:
+    * `pixi run -e sarracenia sr3 stop --dangerWillRobinson=1 ...`
+
+
+##### GitHub Actions push branch patterns
+
+* Changed branch patterns from `[ '*' ]` to `[ '**' ]` in `codeql-analysis.yaml`,
+  `pytest-with-coverage.yaml`, and `sphinx-linkcheck.yaml`. Ensures that workflows
+  run after pushes by AI agents from worktree branches named like `feature/...`, etc.
+  * worked mostly in `github.dev` in-browser version of VSCode
+  * NEMO_Nowcast
+  * AtlantisCmd
+  * gha-workflows
+  * moad_tools
+  * MoaceanParcels
+  * Reshapr
+  * MOAD/docs
+  * SalishSeaNowcast
+  * salishsea-site
+  * SalishSeaCmd
+  * erddap-datasets
+  * NEMO-Cmd
+  * SalishSeaTools
+  * SOG-Bloomcast-Ensemble
+  * SalishSeaCast/docs
+
+
+##### SalishSeaTools
+
+* started planning for weights files for new coordinates/bathymetry:
+  * need to replace `nc_tools._notebook_hg_url()` with something like `_notebook_github_url()`
+    and `nc_tools._nc_file_hg_url()` with something like `_nc_file_github_url()`
+    * did analysis with Gemini Neon: `agy --conversation=8f994047-dedc-4c44-bbd7-1b3388016e69`
+* added `AGENTS.md` file
+* added `gh` to dev env
+
+
+
+#### Wed 9-Dec-2026
+
+##### SalishSeaCast
+
+* `get_onc_ferry TWDP` failed with a 400 error
+* token masking in `get_ocn_ctd` and `get_onc_twdp` didn't work
+* storm surge alert from preliminary run
+  * 5.1m at Point Atkinson at 08:35 10dec with 15 km/hr S wind
+* `crop_gribs 12` was delayed until ~10:32 by 1 unprocessed file
+* `collect_river_data` for USGS rivers finished before `make_runoff_file` was launched
+  * API key was not masked in log; manually masked it
+  * confirmed that installed `NEMO_Nowcast` is at commit 155f2b3ce
+  * added explicit `logging: publisher: loggers:` configs for `httpx` and `httpcore` libraries to
+    ensure that they use the `simple` handler that includes the masking config
+    * also added configs for `requests` and `urllib3`
+* backfilled yesterday's LiveOcean extraction and boundary conditions files:
+  <!-- markdownlint-disable MD031 -->
+  ```bash
+  rm /results/forcing/LiveOcean/downloaded/20261208
+  download_live_ocean -- --run-date 2026-12-08 --debug
+  make_live_ocean_files -- --run-date 2026-12-08 --debug
+  ```
+  <!-- markdownlint-enable MD031 -->
+* `make_plots nemo nowcast comparison` failed in `stormtools.get_EC_observations()`
+  * re-ran manually; failed again
+* `nemo forecast` run crashed:
+  <!-- markdownlint-disable MD031 -->
+  ```text
+  stpctl: the zonal velocity is larger than 20 m/s
+  ======
+  kt=****** max abs(U):   20.16    , i j k:     2  431   28
+  ```
+  <!-- markdownlint-enable MD031 -->
+  * Susan smoothed the `nowcast/09dec26` restart file
+  * restarted automation with:
+    `make_forcing_links -- arbutus ssh`
+* storm surge alert from main run
+  * 5.14m at Point Atkinson at 08:35 10dec with 14 km/hr SSW wind
+
+
+##### SalishSeaTools
+
+* finished prep for weights files for new coordinates/bathymetry:
+  * used Gemini Neon orchestrator to replace `nc_tools._notebook_hg_url()` with `_notebook_github_url()`
+    and `nc_tools._nc_file_hg_url()` with `_nc_file_github_url()`; PR#242
+    * tested creating weights file for gemlam_22sep11onward atmospheric forcing files on new
+      908x398 coordinates for Susan's testing
+    * squash-merged
+    * improved `AGENTS.md` via `/learn`; PR#243
+
+
+##### Miscellaneous
+
+* answered email from Steven Wright (recreational salmon fisherman) re: accessing ERDDAP datasets
+
+
+##### NEMO-4.2
+
+* created weights file for gemlam_22sep11onward atmospheric forcing files on new 908x398 coordinates for Susan's testing:
+  * refs:
+    * 22jul26 work journal notes
+    * https://salishsea-meopar-docs.readthedocs.io/en/latest/code-notes/salishsea-nemo/nemo-forcing/atmospheric.html#creating-new-weights-files
+  * work on `salish`
+  * created symlinks in `/data/dlatorne/MEOPAR/grid/` required to run `get_weight_nemo`:
+    <!-- markdownlint-disable MD031 MD013 -->
+    ```bash
+    cd /data/dlatorne/MEOPAR/grid/
+    ln -sf /results/forcing/atmospheric/GEM2.5/gemlam/gemlam_y2011m09d22.nc atmos.nc
+    ln -sf /data/sallen/results/MEOPAR/Bathymetry/bathy_meter_SalishSeaCast_2027_i2.5.nc bathy_meter.nc
+    ```
+    <!-- markdownlint-enable MD031 MD013 -->
+  * copied namelist and symlinked it to the file name that `get_weight_nemo` expects:
+    <!-- markdownlint-disable MD031 -->
+    ```bash
+    ln -sf namelist.get_weight_nemo.gem2.5-gemlam namelist
+    ```
+    <!-- markdownlint-enable MD031 -->
+  * generated weights file with:
+    `/ocean/dlatorne/MEOPAR/NEMO-EastCoast/NEMO_Preparation/4_weights_ATMOS/get_weight_nemo`
+    * that creates `met_gem_weight.nc`
+  * cleaned up weights file with `tools/I_ForcingFiles/Atmos/ImproveWeightsFile.ipynb`
+    * stored resulting file as `/data/dlatorne/MEOPAR/grid/weights-908x398-gem2.5-gemlam_2027_i2.5_22sep11onward.nc`
 
 
 
