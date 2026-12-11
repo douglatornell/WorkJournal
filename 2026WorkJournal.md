@@ -15120,6 +15120,60 @@ Worked at ESB
 
 
 
+#### Thu 10-Dec-2026
+
+Worked at ESB while Rita was at home
+
+##### SalishSeaCast
+
+* `get_onc_ferry TWDP` failed with a 400 error
+* token masking in `get_ocn_ctd` and `get_onc_twdp` didn't work
+* storm surge alert from preliminary run
+  * 5.01m at Point Atkinson at 09:05 11dec with 3 km/hr SW wind
+* `collect_river_data` for USGS rivers finished before `make_runoff_file` was launched
+  * API key was not masked in log; manually masked it
+* insufficient Fraser River turbidity obs to `make_turbidity_file` to succeed
+* `download_live_ocean` timed out at ~11:40
+  * re-ran at ~13:22
+  * success at ~15:42
+* `make_plots nemo nowcast comparison` failed in `stormtools.get_EC_observations()`
+
+
+##### Miscellaneous
+
+* MOAD group mtg; see whiteboard
+* read most of `ruff` docs again to think more about migrating to it
+
+
+##### NEMO-4.2
+
+* started to work on installing XIOS and NEMO on `trillium`
+* tracked down XIOS repository at https://gitlab.in2p3.fr/ipsl/projets/xios-projects/xios
+  * cloned it on `trillium`:
+    <!-- markdownlint-disable MD031 -->
+    ```bash
+    mkdir ~/NEMO-2027
+    cd ~/NEMO-2027/
+    git clone https://gitlab.in2p3.fr/ipsl/projets/xios-projects/xios.git XIOS
+    cd XIOS
+    git switch XIOS2
+    ```
+    <!-- markdownlint-enable MD031 -->
+    * could probably also have done:
+      `git clone -b XIOS2 https://gitlab.in2p3.fr/ipsl/projets/xios-projects/xios.git XIOS`
+  * compared arch files in clone to those for `trillium` in our `XIOS-ARCH` repo
+    * our files may be useable as is:
+      <!-- markdownlint-disable MD031 -->
+      ```bash
+      cd ~/NEMO-2027/
+      git clone git@github.com:SalishSeaCast/XIOS-ARCH.git
+      cd ~/NEMO-2027/XIOS/arch/
+      ln -s ../../XIOS-ARCH/ALLIANCE/arch-GCC_TRILLIUM.env
+      ln -s ../../XIOS-ARCH/ALLIANCE/arch-GCC_TRILLIUM.fcm
+      ln -s ../../XIOS-ARCH/ALLIANCE/arch-GCC_TRILLIUM.path
+      ```
+      <!-- markdownlint-enable MD031 -->
+
 
 
 
@@ -15173,8 +15227,7 @@ Worked at ESB
 
 ##### tools TODO
 
-* replace `nc_tools._notebook_hg_url()` with something like `_notebook_github_url()`
-* replace `nc_tools._nc_file_hg_url()` with something like `_nc_file_github_url()`
+* drop `nc_tools._notebook_hg_url()`, `nc_tools._nc_file_hg_url()`, and `hg_commands.py` module
 
 
 
