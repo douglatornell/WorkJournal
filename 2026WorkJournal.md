@@ -15176,6 +15176,277 @@ Worked at ESB while Rita was at home
 
 
 
+#### Fri 11-Dec-2026
+
+##### SalishSeaCast
+
+* `get_onc_ferry TWDP` failed with a 400 error
+* `make_ssh_files forecast2` failed due to no obs for 10dec
+* token masking in `get_ocn_ctd` and `get_onc_twdp` didn't work
+* `collect_river_data` for USGS rivers finished before `make_runoff_file` was launched
+  * API key was not masked in log; manually masked it
+  * added config to `logging: aggregator: formatters: simple:` because info and debug log handlers are
+    in that tree
+* insufficient Fraser River turbidity obs for `make_turbidity_file` to succeed
+* `make_plots nemo nowcast comparison` failed in `stormtools.get_EC_observations()`
+
+
+##### NEMO-4.2
+
+* Susan created Google doc for keeping track of our work:
+  * https://docs.google.com/document/d/1jp9Ojq9JsyrnBJV329Skx2SXi3nvB2d0AVaMyRtry2c
+* XIOS:
+  * initial build with `./make_xios --full --arch GCC_NIBI --job 1`
+    * a bunch of time at the beginning unpacking tarballs
+    * success; `make_xios` reports 919s
+    * too long to watch for warnings
+  * subsequent build with `./make_xios --full --arch GCC_NIBI --job 8`
+    * success; `make_xios` reports 144s
+    * no warnings
+* NEMO:
+  * repo is at https://forge.nemo-ocean.eu/nemo/nemo
+  * `branch_4.2` has release tags and backports/bug-fixes
+    * most recent 4.2 release was 4.2.3 on 3mar25
+    * most recent commit was 10dec26
+  * got stopped browsing GitLab site by rate limiting(?)
+  * cloned it on `trillium`:
+    <!-- markdownlint-disable MD031 -->
+    ```bash
+    cd ~/NEMO-2027/
+    git clone https://forge.nemo-ocean.eu/nemo/nemo.git NEMO
+    cd NEMO/
+    git switch branch_4.2
+    ```
+    <!-- markdownlint-enable MD031 -->
+  * loaded modules:
+    <!-- markdownlint-disable MD031 -->
+    ```bash
+    module load StdEnv/2023
+    module load hdf5-mpi/1.14.2
+    module load netcdf-mpi/4.9.2
+    module load netcdf-fortran-mpi/4.6.1
+    module load perl/5.36.1
+    ```
+    <!-- markdownlint-enable MD031 -->
+  * tried `arch/build_arch-auto.sh`
+    * failed with "ERROR: netcdf library not found in /cvmfs/soft.computecanada.ca/easybuild/software/2023/x86-64-v4/MPI/gcc12/openmpi4/netcdf-mpi/4.9.2/lib"
+  * crafted `arch-GCC_TRILLIUM.fcm` from our NEMO-3.6 version of that file and `arch-linux_gfortran.fcm` in clone
+  * tried to build a config based on `cfgs/GYRE_PISCES`:
+    <!-- markdownlint-disable MD031 -->
+    ```bash
+    cd NEMO
+    XIOS_HOME=$HOME/NEMO-2027/XIOS ./makenemo -m GCC_TRILLIUM -r GYRE_PISCES -n MY_GYRE_PISCES
+    ```
+    <!-- markdownlint-enable MD031 -->
+    * success; `makenemo` reports 180s
+    * a few warnings
+    * there is now an untracked `work_cfgs.txt` files_and a tracked `ref_cfgs.txt` file in place of unstable `cfgs.txt`
+  * ran successfully in a `debugjob` in `/scratch/dlatorne/EXP00/` rsync-ed from `cfgs/GYRE_PISCES/EXP00/`
+    * ran on 1, 10 & 176 cores
+    * ran with attached and detached XIOS
+      * even with attached XIOS output files appear to get rebuilt at end of run
+    * ran in `one_file` mode to eliminate per-processor output files
+    * ran with restart file writing through XIOS to eliminate per-processor restart files
+      * eliminates the need to `salishsea combine` but may need `salishsea deflate` on restart files
+    * mesh mask still gets written to per-processor files
+  * `GYRE_BFM` README implies that it is possible to have configs outside of `NEMO` clone
+    * `makenemo -e` appears to be an important part of that
+
+
+##### Miscellaneous
+
+* Susan agreed that `nc_tools._notebook_hg_url()`, `nc_tools._nc_file_hg_url()`, and `hg_commands.py` module
+  can be dropped
+
+
+##### `arbutus` Migration
+
+* `nowcast0`:
+  * upgraded OS packages
+  * installed CephFS packages:
+    `sudo apt install -y libcephfs2 python3-cephfs ceph-common python3-ceph-argparse`
+  * created `/etc/ceph/ceph.conf` containing:
+    <!-- markdownlint-disable MD031 -->
+    ```text
+    [global]
+    admin socket = /var/run/ceph/$cluster-$name-$pid.asok
+    client reconnect stale = true
+    debug client = 0/2
+    fuse big writes = true
+    mon host = [v2:134.87.15.61:3300/0,v1:134.87.15.61:6789/0] [v2:134.87.15.62:3300/0,v1:134.87.15.62:6789/0] [v2:134.87.15.63:3300/0,v1:134.87.15.63:6789/0]
+    [client]
+    quota = true
+    ```
+    <!-- markdownlint-enable MD031 -->
+  * created `/etc/ceph/ceph.keyring` containing:
+    <!-- markdownlint-disable MD031 -->
+    ```text
+    [client.SalishSeaCastCephFS-rw]
+      key = <Access Key>
+    ```
+    <!-- markdownlint-enable MD031 -->
+    where ``<Access Key>`` is from the `Share > Shares > Share Details: SalishSeaCast` page
+  * set up `/cephfs` mount:
+    <!-- markdownlint-disable MD031 -->
+    ```bash
+    sudo mkdir /cephfs
+    sudo mount -t ceph :/volumes/_nogroup/1f5025c0-dd62-458c-ba02-d3afb33b40c6/efc05c66-82ea-4832-826c-6ffcc4c40bb7 /cephfs/ -o name=SalishSeaCastCephFS-rw
+    sudo chown ubuntu:ubuntu /cephfs
+    ```
+    <!-- markdownlint-enable MD031 -->
+  * added line to `/etc/fstab` to mount the CephFS storage when the VM boots:
+    `:/volumes/_nogroup/1f5025c0-dd62-458c-ba02-d3afb33b40c6/efc05c66-82ea-4832-826c-6ffcc4c40bb7 /cephfs/ ceph name=SalishSeaCastCephFS-rw,nofail 0 2`
+  * rebooted `nowcast0`
+  * captured snapshot: `head-24.04-cb16-60gb-560-11dec26-cephfs`
+
+
+
+#### Sat 12-Dec-2026
+
+##### SalishSeaCast
+
+* `get_onc_ferry TWDP` failed with a 400 error
+* token masking in `get_ocn_ctd` and `get_onc_twdp` didn't work
+* `collect_river_data` for USGS rivers finished before `make_runoff_file` was launched
+  * API key was not masked in log; manually masked it
+  * restarted `manager` and `log_aggregator` to ensure that yesterday's logging config changes are loaded
+* `make_plots nemo nowcast comparison` failed in `stormtools.get_EC_observations()`
+* insufficient Fraser River turbidity obs for `make_turbidity_file` to succeed
+
+
+##### `arbutus` Migration
+
+* `nowcast0`:
+  * synced `/nemoShare/MEOPAR/` and `/cephfs/MEOPAR/`:
+    <!-- markdownlint-disable MD031 -->
+    ```bash
+    cd /nemoShare/MEOPAR/
+    rsync -rltv GEM2.5/ /cephfs/MEOPAR/GEM2.5/
+    rsync -rltv LiveOcean/ /cephfs/MEOPAR/LiveOcean/
+    rsync -rltv rivers/ /cephfs/MEOPAR/rivers/
+    rsync -rltv sshNeahBay/ /cephfs/MEOPAR/sshNeahBay/
+    rsync -rltv SalishSea/ /cephfs/MEOPAR/SalishSea/
+    cd /nemoShare/MEOPAR/nowcast-sys
+    rsync -rltv logs /cephfs/MEOPAR/nowcast-sys/
+    rsync -rltv runs /cephfs/MEOPAR/nowcast-sys/
+    rsync -rltv wwatch3-runs /cephfs/MEOPAR/nowcast-sys/
+    rsync -rltv wwatch3-5.16 /cephfs/MEOPAR/nowcast-sys/
+    ```
+    <!-- markdownlint-enable MD031 -->
+  * added purge jobs for `/cephfs/MEOPAR/SalishSea/` to crontab
+* `nowcast1`:
+  * upgraded OS packages
+  * installed CephFS packages:
+    `sudo apt install -y libcephfs2 python3-cephfs ceph-common python3-ceph-argparse`
+  * created `/etc/ceph/ceph.conf` containing:
+    <!-- markdownlint-disable MD031 -->
+    ```text
+    [global]
+    admin socket = /var/run/ceph/$cluster-$name-$pid.asok
+    client reconnect stale = true
+    debug client = 0/2
+    fuse big writes = true
+    mon host = [v2:134.87.15.61:3300/0,v1:134.87.15.61:6789/0] [v2:134.87.15.62:3300/0,v1:134.87.15.62:6789/0] [v2:134.87.15.63:3300/0,v1:134.87.15.63:6789/0]
+    [client]
+    quota = true
+    ```
+    <!-- markdownlint-enable MD031 -->
+  * created `/etc/ceph/ceph.keyring` containing:
+    <!-- markdownlint-disable MD031 -->
+    ```text
+    [client.SalishSeaCastCephFS-rw]
+    key = <Access Key>
+    ```
+    <!-- markdownlint-enable MD031 -->
+    where ``<Access Key>`` is from the `Share > Shares > Share Details: SalishSeaCast` page
+  * set up `/cephfs` mount:
+    <!-- markdownlint-disable MD031 -->
+    ```bash
+    sudo mkdir /cephfs
+    sudo mount -t ceph :/volumes/_nogroup/1f5025c0-dd62-458c-ba02-d3afb33b40c6/efc05c66-82ea-4832-826c-6ffcc4c40bb7 /cephfs/ -o name=SalishSeaCastCephFS-rw
+    sudo chown ubuntu:ubuntu /cephfs
+    ```
+    <!-- markdownlint-enable MD031 -->
+  * added line to `/etc/fstab` to mount the CephFS storage when the VM boots:
+    `:/volumes/_nogroup/1f5025c0-dd62-458c-ba02-d3afb33b40c6/efc05c66-82ea-4832-826c-6ffcc4c40bb7 /cephfs/ ceph name=SalishSeaCastCephFS-rw,nofail 0 2`
+  * rebooted `nowcast1`
+  * captured snapshot: `compute-24.04-cb16-60gb-560-12dec26-cephfs`
+  * rebuild `nowcast[2-7]` and `wwatch[1-5]` to `compute-24.04-cb16-60gb-560-12dec26-cephfs` snapshot
+    * after rebuilds, handled changed host key with:
+      `ssh-keygen -f '/home/ubuntu/.ssh/known_hosts' -R '192.168.156.xxx'` for each host `xxx`
+
+
+
+#### Sun 13-Dec-2026
+
+##### SalishSeaCast
+
+* `get_onc_ferry TWDP` failed with a 400 error
+* token masking in `get_ocn_ctd` and `get_onc_twdp` finally work
+* `collect_river_data` for USGS rivers finished before `make_runoff_file` was launched
+  * API key was finally masked in log
+* insufficient Fraser River turbidity obs for `make_turbidity_file` to succeed
+* `crop_gribs 12` was delayed until ~10:34 by 1 unprocessed file
+* `make_plots nemo nowcast comparison` failed in `stormtools.get_EC_observations()`
+* dropped explicit `logging: publisher: loggers:` configs for `httpx`, `httpcore`, `requests` and `urllib3`
+  libraries
+  * restarted `manager` and `log_aggregator` to load logging config changes
+
+
+##### NEMO-4.2
+
+* NEMO
+  * test build with no modules loaded and `arch/arch-GCC_TRILLIUM.env` containing:
+    <!-- markdownlint-disable MD031 -->
+    ```bash
+    module load StdEnv/2023
+    module load hdf5-mpi/1.14.2
+    module load netcdf-mpi/4.9.2
+    module load netcdf-fortran-mpi/4.6.1
+    module load perl/5.36.1
+    ```
+    <!-- markdownlint-enable MD031 -->
+  * clean and build a config based on `cfgs/GYRE_PISCES`:
+    <!-- markdownlint-disable MD031 -->
+    ```bash
+    cd NEMO
+    XIOS_HOME=$HOME/NEMO-2027/XIOS ./makenemo -n MY_GYRE_PISCES clean_config
+    XIOS_HOME=$HOME/NEMO-2027/XIOS ./makenemo -m GCC_TRILLIUM -r GYRE_PISCES -n MY_GYRE_PISCES
+    ```
+    <!-- markdownlint-enable MD031 -->
+    * success; `makenemo` reported 83s
+  * test build with arch files outside clone and symlinked into `arch/`
+    * success
+  * inspect `MY_GYRE_PISCES` created with `-r`
+    * `WORK/` is full of symlinks to `src/`
+    * cleaned config has only `cpp_MY_GYRE_PISCES.fcm` and `MY_SRC/`
+  * can't build on compute node because compute nodes can't write to `$HOME`
+* experimented with using `SalishSeaCmd`:
+  * created `$HOME/NEMO-2027/my_gyre_pisces.yaml`
+  * had to hack `SalishSeaCmd/salishsea_cmd/prepare` at line 145 to drop one `.parent` because `NEMO` repo
+    has 1 less layer now
+  * XIOS config files layout has changed; YAML file needs more flexibility
+
+
+
+
+
+
+##### SalishSeaNowcast
+
+* TODO:
+  * commit addition of `URLMaskingFormatter` config in `logging: aggregator:`
+  * squash-merge PR#531 and deploy
+
+
+
+##### NEMO_Nowcast
+
+* TODO:
+  * clean up `config.rst` to put `URLMaskingFormatter` config back in `logging: aggregator:` with
+    note about putting it in `logging: publishr:` too for remote workers
+
+
 
 * TODO:
   * storm surge and waves pages times are showing MST rather than PCT
@@ -15185,6 +15456,7 @@ Worked at ESB while Rita was at home
 ##### `arbutus` Migration
 
 * TODO:
+  * test read-only CephFS mounts on compute nodes
   * update VMs to 26.04
 
 
@@ -15209,11 +15481,12 @@ Worked at ESB while Rita was at home
 ##### NEMO-4.2
 
 * TODO:
+  * investigate `GYRE_BFM` README implication that it is possible to have configs outside of `NEMO` clone
   * copy production 01jan24 and 27aug25 to 04sep26 to `cas7_t1_x11ab/boundary_conditions/`
-  * update READMEs
-  * rsync to `nibi` and `rorqual`
-  * set up and rsync to `arbutus`
-  * change `SalishSeaNowcast` to use `cas7_t1_x11ab/`
+    * update READMEs
+    * rsync to `nibi` and `rorqual`
+    * set up and rsync to `arbutus`
+    * change `SalishSeaNowcast` to use `cas7_t1_x11ab/`
 
 
 
