@@ -8264,7 +8264,7 @@ Worked at ESB
     time rsync -rLtv riverTurbEst201909_y2008*.nc \
       trillium-dtn1:/project/def-allen/SalishSea/forcing/rivers/river_turb/
     cd /results/forcing/sshNeahBay/obs/
-    time rsync -rLtv rsync -rltv ssh_y2008*.nc \
+    time rsync -rLtv ssh_y2008*.nc \
       trillium-dtn1:/project/def-allen/SalishSea/forcing/sshNeahBay/obs/
     ```
     <!-- markdownlint-enable MD031 -->
@@ -14915,7 +14915,8 @@ Worked at ESB
 * replied to email from Charlie about running NEMO on `arbutus`
 * NEMO seminar:
   * Hauke Blanken
-    * "Impact of atmospheric forcing resolution on surface drift trajectory modelling in a network of narrow, steep-walled fjords"
+    * "Impact of atmospheric forcing resolution on surface drift trajectory modelling in a network of "
+      "narrow, steep-walled fjords"
   * Inge Deschepper, Caio Novais Fernandes Da Silva, Natasha Ridenour
     * "Introducing the Canadian Ocean Modelling Forum"
       * https://github.com/Canadian-Ocean-Modelling-COM
@@ -14972,7 +14973,7 @@ Worked at ESB
   * moad_tools
   * Reshapr
   * AtlantisCmd
-* Squash-merged `depenabot` PRs to update `filelock` to 4.3.0 re: multiple vulnerabilities:
+* Squash-merged `dependabot` PRs to update `filelock` to 4.3.0 re: multiple vulnerabilities:
   * SalishSeaTools
   * cookiecutter-MOAD-pypkg
   * FUN
@@ -14990,7 +14991,7 @@ Worked at ESB
 * `collect_river_data` for USGS rivers finished before `make_runoff_file` was launched
   * API key was not masked in log; manually masked it
 * email from Kate says that LiveOcean failed this morning and she can't re-run it until after 17:00
-  due to datacentre maintenance
+  due to data centre maintenance
   * killed `download_live_ocean`
   * persisted 7dec26 extraction directory as 8dec26
   * manually ran `make_live_ocean_files` at ~11:50 to restart automation
@@ -15133,6 +15134,7 @@ Worked at ESB while Rita was at home
 * `collect_river_data` for USGS rivers finished before `make_runoff_file` was launched
   * API key was not masked in log; manually masked it
 * insufficient Fraser River turbidity obs to `make_turbidity_file` to succeed
+  * last webpage update was 9dec 14:10
 * `download_live_ocean` timed out at ~11:40
   * re-ran at ~13:22
   * success at ~15:42
@@ -15188,6 +15190,7 @@ Worked at ESB while Rita was at home
   * added config to `logging: aggregator: formatters: simple:` because info and debug log handlers are
     in that tree
 * insufficient Fraser River turbidity obs for `make_turbidity_file` to succeed
+  * last webpage update was 9dec 14:10
 * `make_plots nemo nowcast comparison` failed in `stormtools.get_EC_observations()`
 
 
@@ -15243,6 +15246,11 @@ Worked at ESB while Rita was at home
     * there is now an untracked `work_cfgs.txt` files_and a tracked `ref_cfgs.txt` file in place of unstable `cfgs.txt`
   * ran successfully in a `debugjob` in `/scratch/dlatorne/EXP00/` rsync-ed from `cfgs/GYRE_PISCES/EXP00/`
     * ran on 1, 10 & 176 cores
+      * 176 cores was the choice <192 recommended by the automatic MPI decomposition feature in NEMO
+        in the `libmpp` namelist:
+        * `ln_listonly =  .false.`
+        * `jpni        =   0`
+        * `jpnj        =   0`
     * ran with attached and detached XIOS
       * even with attached XIOS output files appear to get rebuilt at end of run
     * ran in `one_file` mode to eliminate per-processor output files
@@ -15290,12 +15298,19 @@ Worked at ESB while Rita was at home
     <!-- markdownlint-disable MD031 -->
     ```bash
     sudo mkdir /cephfs
-    sudo mount -t ceph :/volumes/_nogroup/1f5025c0-dd62-458c-ba02-d3afb33b40c6/efc05c66-82ea-4832-826c-6ffcc4c40bb7 /cephfs/ -o name=SalishSeaCastCephFS-rw
+    sudo mount -t ceph :/volumes/_nogroup/1f5025c0-dd62-458c-ba02-d3afb33b40c6/efc05c66-82ea-4832-826c-6ffcc4c40bb7 \
+      /cephfs/ -o name=SalishSeaCastCephFS-rw
     sudo chown ubuntu:ubuntu /cephfs
     ```
     <!-- markdownlint-enable MD031 -->
   * added line to `/etc/fstab` to mount the CephFS storage when the VM boots:
-    `:/volumes/_nogroup/1f5025c0-dd62-458c-ba02-d3afb33b40c6/efc05c66-82ea-4832-826c-6ffcc4c40bb7 /cephfs/ ceph name=SalishSeaCastCephFS-rw,nofail 0 2`
+    <!-- markdownlint-disable MD031 -->
+    <!-- markdownlint-disable MD013 -->
+    ```text
+    :/volumes/_nogroup/1f5025c0-dd62-458c-ba02-d3afb33b40c6/efc05c66-82ea-4832-826c-6ffcc4c40bb7 /cephfs/ ceph name=SalishSeaCastCephFS-rw,nofail 0 2
+    ```
+    <!-- markdownlint-enable MD013 -->
+    <!-- markdownlint-enable MD031 -->
   * rebooted `nowcast0`
   * captured snapshot: `head-24.04-cb16-60gb-560-11dec26-cephfs`
 
@@ -15312,6 +15327,7 @@ Worked at ESB while Rita was at home
   * restarted `manager` and `log_aggregator` to ensure that yesterday's logging config changes are loaded
 * `make_plots nemo nowcast comparison` failed in `stormtools.get_EC_observations()`
 * insufficient Fraser River turbidity obs for `make_turbidity_file` to succeed
+  * last webpage update was 9dec 14:10
 
 
 ##### `arbutus` Migration
@@ -15361,14 +15377,22 @@ Worked at ESB while Rita was at home
     where ``<Access Key>`` is from the `Share > Shares > Share Details: SalishSeaCast` page
   * set up `/cephfs` mount:
     <!-- markdownlint-disable MD031 -->
+    <!-- markdownlint-disable MD013 -->
     ```bash
     sudo mkdir /cephfs
     sudo mount -t ceph :/volumes/_nogroup/1f5025c0-dd62-458c-ba02-d3afb33b40c6/efc05c66-82ea-4832-826c-6ffcc4c40bb7 /cephfs/ -o name=SalishSeaCastCephFS-rw
     sudo chown ubuntu:ubuntu /cephfs
     ```
+    <!-- markdownlint-enable MD013 -->
     <!-- markdownlint-enable MD031 -->
   * added line to `/etc/fstab` to mount the CephFS storage when the VM boots:
-    `:/volumes/_nogroup/1f5025c0-dd62-458c-ba02-d3afb33b40c6/efc05c66-82ea-4832-826c-6ffcc4c40bb7 /cephfs/ ceph name=SalishSeaCastCephFS-rw,nofail 0 2`
+    <!-- markdownlint-disable MD031 -->
+    <!-- markdownlint-disable MD013 -->
+    ```text
+    :/volumes/_nogroup/1f5025c0-dd62-458c-ba02-d3afb33b40c6/efc05c66-82ea-4832-826c-6ffcc4c40bb7 /cephfs/ ceph name=SalishSeaCastCephFS-rw,nofail 0 2
+    ```
+    <!-- markdownlint-enable MD013 -->
+    <!-- markdownlint-enable MD031 -->
   * rebooted `nowcast1`
   * captured snapshot: `compute-24.04-cb16-60gb-560-12dec26-cephfs`
   * rebuild `nowcast[2-7]` and `wwatch[1-5]` to `compute-24.04-cb16-60gb-560-12dec26-cephfs` snapshot
@@ -15386,6 +15410,7 @@ Worked at ESB while Rita was at home
 * `collect_river_data` for USGS rivers finished before `make_runoff_file` was launched
   * API key was finally masked in log
 * insufficient Fraser River turbidity obs for `make_turbidity_file` to succeed
+  * last webpage update was 9dec 14:10
 * `crop_gribs 12` was delayed until ~10:34 by 1 unprocessed file
 * `make_plots nemo nowcast comparison` failed in `stormtools.get_EC_observations()`
 * dropped explicit `logging: publisher: loggers:` configs for `httpx`, `httpcore`, `requests` and `urllib3`
@@ -15429,14 +15454,269 @@ Worked at ESB while Rita was at home
 
 
 
+### Week 51
 
+#### Mon 14-Dec-2026
+
+##### SalishSeaCast
+
+* `get_onc_ferry TWDP` failed with a 400 error
+* insufficient Fraser River turbidity obs for `make_turbidity_file` to succeed
+  * last webpage update was 9dec 14:10
+* `make_plots nemo nowcast comparison` failed in `stormtools.get_EC_observations()`
+
+
+##### Miscellaneous
+
+* emailed Henryk with details for new storage server setup:
+  * name: `iktas`
+  * 2 RAID 6 arrays of 6 drives each, named `production` and `research`
+  * mount `/production/` and `/research/` initially on `skookum` only
+* split work journal for the rest of the year because file length was making VSCode lag annoyingly
+* Henryk installed `iktas` file server in the UDC
+
+
+##### MoaceanParcels
+
+* got Gemini web app to help fix broken docs links and clean up outdated page about Parcels kernels
 
 
 ##### SalishSeaNowcast
 
-* TODO:
-  * commit addition of `URLMaskingFormatter` config in `logging: aggregator:`
-  * squash-merge PR#531 and deploy
+* committed addition of `URLMaskingFormatter` config in `logging: aggregator: formatters:`
+* squash-merged PR#531 and deployed updated `main` to `skookum`
+* manually updated Pixi lockfile from PR#534 to get everything except `metpx_sr3` to 3.4.0 which
+  we don't want to use in production due to a default timeout setting
+
+
+##### `arbutus` Migration
+
+* `nowcast0`:
+  * synced `/nemoShare/MEOPAR/` and `/cephfs/MEOPAR/`:
+    <!-- markdownlint-disable MD031 -->
+    ```bash
+    cd /nemoShare/MEOPAR/
+    rsync -rltv GEM2.5/ /cephfs/MEOPAR/GEM2.5/
+    rsync -rltv LiveOcean/ /cephfs/MEOPAR/LiveOcean/
+    rsync -rltv rivers/ /cephfs/MEOPAR/rivers/
+    rsync -rltv sshNeahBay/ /cephfs/MEOPAR/sshNeahBay/
+    rsync -rltv SalishSea/ /cephfs/MEOPAR/SalishSea/
+    cd /nemoShare/MEOPAR/nowcast-sys
+    rsync -rltv logs /cephfs/MEOPAR/nowcast-sys/
+    rsync -rltv runs /cephfs/MEOPAR/nowcast-sys/
+    rsync -rltv wwatch3-runs /cephfs/MEOPAR/nowcast-sys/
+    ```
+    <!-- markdownlint-enable MD031 -->
+* swapped CephFS storage for volume storage:
+  * on `nowcast0`:
+    * stopped NFS server
+    * created `/media/shared-volume/` mount point
+    * changed volume storage mount to `/media/shared-volume/`
+    * changed CephFS storage mount to `/nemoShare`
+  * on all other VMs:
+    * unmounted `/nemoShare/`
+    * changed CephFS storage mount to `/nemoShare/`
+  <!-- markdownlint-disable MD031 -->
+  <!-- markdownlint-disable MD013 -->
+  ```bash
+  sudo systemctl stop nfs-kernel-server.service
+  sudo umount /nemoShare
+  sudo mount /dev/vdc /media/shared-volume/
+  sudo umount /cephfs
+  sudo mount -t ceph :/volumes/_nogroup/1f5025c0-dd62-458c-ba02-d3afb33b40c6/efc05c66-82ea-4832-826c-6ffcc4c40bb7 \
+    /nemoShare/ -o name=SalishSeaCastCephFS-rw
+  for n in {1..7}; do   echo nowcast${n};   ssh nowcast${n} "sudo umount /nemoShare"; done
+  for n in {1..7}; do   echo nowcast${n};   ssh nowcast${n} "sudo umount /cephfs"; done
+  for n in {1..7}; do   echo nowcast${n};   ssh nowcast${n} "sudo mount -t ceph :/volumes/_nogroup/1f5025c0-dd62-458c-ba02-d3afb33b40c6/efc05c66-82ea-4832-826c-6ffcc4c40bb7 /nemoShare/ -o name=SalishSeaCastCephFS-rw"; done
+  for n in {1..5}; do   echo wwatch${n};   ssh wwatch${n} "sudo umount /nemoShare"; done
+  for n in {1..5}; do   echo wwatch${n};   ssh wwatch${n} "sudo umount /cephfs"; done
+  for n in {1..5}; do   echo wwatch${n};   ssh wwatch${n} "sudo mount -t ceph :/volumes/_nogroup/1f5025c0-dd62-458c-ba02-d3afb33b40c6/efc05c66-82ea-4832-826c-6ffcc4c40bb7 /nemoShare/ -o name=SalishSeaCastCephFS-rw"; done
+  ```
+  <!-- markdownlint-enable MD013 -->
+  <!-- markdownlint-enable MD031 -->
+
+
+##### SalishSeaCmd
+
+* manually updated Pixi lockfile from PR#172 to get everything except `Python` to 3.15 which
+  we aren't ready for
+* added `AGENTS.md`
+* fixed pytest fixture decorator warnings
+
+
+
+#### Tue 15-Dec-2026
+
+##### SalishSeaCast
+
+* `get_onc_ferry TWDP` failed with a 400 error
+* `forecast2` runs failed:
+  * `XIOS` failed to launch due to missing `libnetcdf.so`
+  * rebuilt executable
+  * run completed
+  * `wwatch3` failed due to no currents file
+  * `make_ww3_current_file` re-try stalled due to files that were created earlier
+* `git` says that `tracers/west/bioOBC_full2_west.nc` has changed
+  * bit flip during `rsync` from volume to CephFS storage?
+  * `git restore ...`
+* insufficient Fraser River turbidity obs for `make_turbidity_file` to succeed
+  * last webpage update was 9dec 14:10
+* `make_plots nemo nowcast comparison` failed in `stormtools.get_EC_observations()`
+* added times from yesterday's NFS volume storage runs and today's CephFS storage runs to Google spreadsheet:
+  * nowcast-blue: CephFS is 31s slower
+  * nowcast-green: CephFS is 38s slower
+  * forecast: CephFS is 32s slower
+  * wwatch3-nowcast: CephFS is 103s slower
+
+
+##### NEMO-4.2
+
+* NEMO
+  * experimented with `makenemo -e` for config outside of NEMO clone:
+    * cleaned `MY_GYRE_PISCES` config, rsync-ed it to `NEMO-2027/` (beside NEMO clone),
+      removed it from inside NEMO clone with `makenemo ... clean_config`, then tried build with `-e`
+      <!-- markdownlint-disable MD031 -->
+      ```bash
+      XIOS_HOME=$HOME/NEMO-2027/XIOS ./makenemo -m GCC_TRILLIUM -r GYRE_PISCES -n MY_GYRE_PISCES clean
+      rsync -rltv cfgs/MY_GYRE_PISCES ../
+      XIOS_HOME=$HOME/NEMO-2027/XIOS ./makenemo -n MY_GYRE_PISCES clean_config
+      XIOS_HOME=$HOME/NEMO-2027/XIOS ./makenemo -m GCC_TRILLIUM -r GYRE_PISCES -e ~/NEMO-2027/MY_GYRE_PISCES/ -j8
+      ```
+      <!-- markdownlint-enable MD031 -->
+      * got a build in `NEMO/cfgs/GYRE_PISCES/`
+        * don't really understand what `-e` did
+          * option help says "Path for alter patch location (default: 'MY_SRC' in configuration folder)"
+            * maybe that means use the `-e` path to populate the `MY_SRC/` of the config being built
+    * cleaned `GYRE_PISCES` then tried named config build with `-e`:
+      <!-- markdownlint-disable MD031 -->
+      <!-- markdownlint-disable MD013 -->
+      ```bash
+      XIOS_HOME=$HOME/NEMO-2027/XIOS ./makenemo -m GCC_TRILLIUM -r GYRE_PISCES -n GYRE_PISCES clean
+      XIOS_HOME=$HOME/NEMO-2027/XIOS ./makenemo -m GCC_TRILLIUM -r GYRE_PISCES -e ~/NEMO-2027/MY_GYRE_PISCES/ -n TEST_EXT_GYRE_PISCES -j8
+      ```
+      <!-- markdownlint-enable MD013 -->
+      <!-- markdownlint-enable MD031 -->
+      * got a build in `NEMO/cfgs/TEST_EXT_GYRE_PISCES/`
+    * note that there is also `-t`:
+      * "Path for alter build location (default: 'BLD' in configuration folder)"
+  * back to experimenting with hacked `SalishSeaCmd`:
+    * created GitHub PAT
+  * checked Michael's `gitlab.com/FA12/` org and didn't find any evident SS500_42/MY_SRC/ repo
+
+
+
+#### Wed 16-Dec-2026
+
+##### SalishSeaCast
+
+* `get_onc_ferry TWDP` failed with a 400 error
+* `log_aggregator` restarted at ~03:04
+* `manager` restarted at ~03:12
+  * failed to restart at least twice before stabilizing at ~03:15
+  * problem seems to have been trying to index into `None` checklist
+* no log rotation
+* `manager` restarted at ~08:34 after `collect_weather 12 2.5km`
+  * tried to index into `None` checklist
+  * lots of workers hung waiting for responses from `manager` and automation is stopped
+  * recovery at ~08:44:
+    <!-- markdownlint-disable MD031 -->
+    ```bash
+    # kill hung workers
+      # collect_weather 12 2.5km
+      # crop_gribs 12
+      # make_plots nemo forecast2 publish
+      # make_surface_current_tiles forecast2
+      # ping_erddap wwatch3-forecast
+    # in tmux session:
+    collect_weather 18 2.5km &
+    crop_gribs 18 &
+    make_turbidity_file
+    collect_NeahBay_ssh 06
+      # failed due to index into `None` checklist
+    rm ../logs/nowcast/nowcast_checklist.yaml  # empty
+    supervisorctl restart manager  # run with empty checklist
+    download_live_ocean
+      # trigger upload_forcing too soon; automation stopped again
+    collect_river_data USGS SkagitMountVernon 2026-12-15
+    collect_river_data USGS SnohomishMonroe 2026-12-15
+    collect_river_data USGS NisquallyMcKenna 2026-12-15
+    collect_river_data USGS GreenwaterGreenwater 2026-12-15
+    make_runoff_file v202108
+    grib_to_netcdf nowcast+
+    upload_forcing arbutus
+    upload_forcing optimum
+    upload_forcing robot.nibi
+    ```
+    <!-- markdownlint-enable MD031 -->
+* insufficient Fraser River turbidity obs for `make_turbidity_file` to succeed
+  * last webpage update was 9dec 14:10
+* `make_plots nemo nowcast comparison` failed in `stormtools.get_EC_observations()`
+* `make_averaged_dataset` workers failed due to version mismatches in `dask` cluster on `salish`
+  * both scheduler and workers raised bus errors!!!
+  * `dask=2026.11.0` insists that it needs `h5py` in the env
+    * installed that on `skookum` and `salish`
+    * restarted scheduler and workers
+    * manually ran `make_averaged_dataset` workers
+
+
+##### NEMO-4.2
+
+* uploaded apr2017 forcing files to `trillium` for Susan:
+  <!-- markdownlint-disable MD031 -->
+  ```bash
+    cd /results/forcing/atmospheric/GEM2.5/operational/
+    time rsync -rLtv ops_y2017m04*.nc \
+      trillium-dtn1:/project/def-allen/SalishSea/forcing/atmospheric/GEM2.5/operational/
+    cd /results/forcing/LiveOcean/boundary_conditions/
+    time rsync -rLtv LiveOcean_v201905_y2017m04*.nc \
+      trillium-dtn1:/project/def-allen/SalishSea/forcing/LiveOcean/boundary_conditions/
+    cd /results/forcing/sshNeahBay/obs/
+    time rsync -rLtv ssh_y2017m04*.nc \
+      trillium-dtn1:/project/def-allen/SalishSea/forcing/sshNeahBay/obs/
+  ```
+  <!-- markdownlint-enable MD031 -->
+* NEMO:
+    <!-- markdownlint-disable MD031 -->
+    ```bash
+    pixi run -m ~/MEOPAR/SalishSeaCmd salishsea run test_ext_gyre_pisces.yaml \
+      ~/links/scratch/test_ext_gyre_pisces --no-submit --debug
+    pushd test_ext_gyre_pisces_2026-12-16T135440.881673-0500/
+    cp ~/NEMO-2027/NEMO/cfgs/GYRE_PISCES/EXPREF/axis_def_nemo.xml ./
+    cp ~/NEMO-2027/NEMO/cfgs/GYRE_PISCES/EXPREF/context_nemo.xml ./
+    mv domain_def.xml domain_def_nemo.xml
+    mv field_def.xml field_def_nemo-oce.xml
+    cp ~/NEMO-2027/NEMO/cfgs/GYRE_PISCES/EXPREF/field_def_nemo-pisces.xml ./
+    mv file_def.xml file_def_nemo.xml
+    cp ~/NEMO-2027/NEMO/cfgs/GYRE_PISCES/EXPREF/grid_def_nemo.xml ./
+    # edit namelist_cfg
+    &namrun
+    nn_wxios = 1      !  use XIOS to write restart file 0 - no, 1 - single file output, 2 - multiple file output
+    &namdom
+    ln_meshmask = .false.  !  =T create a mesh file
+
+    ```
+    <!-- markdownlint-enable MD031 -->
+  * interrupted by Alliance auth failure issue
+
+
+##### SalishSeaCmd
+
+* changed `_prepare._record_vcs_revisions()` to walk up the
+  `nemo_config_config` path to find the NEMO repo Git root
+  * should work for both `NEMO-3.6-code` and `NEMO>=4` clones
+  * PR#178
+  * used Gemini Nemo in `agy` on `gcloud`
+    * `agy --conversation=00f3a83f-e3a5-4e3e-81c2-ae2f5e84ca57`
+* improved `AGENTS.md` to allow agents to commit automatically but require permission for pushes, PRs
+  and worktree cleanups
+
+
+#### gcloud-tools
+
+* added instructions for `gh auth login` with `GH_TOKEN` envvar
+* added instructions from `agy` `/learn` re: `gh auth`
+
+
 
 
 
@@ -15444,7 +15724,7 @@ Worked at ESB while Rita was at home
 
 * TODO:
   * clean up `config.rst` to put `URLMaskingFormatter` config back in `logging: aggregator:` with
-    note about putting it in `logging: publishr:` too for remote workers
+    note about putting it in `logging: publisher:` too for remote workers
 
 
 
