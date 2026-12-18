@@ -15676,27 +15676,27 @@ Worked at ESB while Rita was at home
   ```
   <!-- markdownlint-enable MD031 -->
 * NEMO:
-    <!-- markdownlint-disable MD031 -->
-    ```bash
-    pixi run -m ~/MEOPAR/SalishSeaCmd salishsea run test_ext_gyre_pisces.yaml \
-      ~/links/scratch/test_ext_gyre_pisces --no-submit --debug
-    pushd test_ext_gyre_pisces_2026-12-16T135440.881673-0500/
-    cp ~/NEMO-2027/NEMO/cfgs/GYRE_PISCES/EXPREF/axis_def_nemo.xml ./
-    cp ~/NEMO-2027/NEMO/cfgs/GYRE_PISCES/EXPREF/context_nemo.xml ./
-    mv domain_def.xml domain_def_nemo.xml
-    mv field_def.xml field_def_nemo-oce.xml
-    cp ~/NEMO-2027/NEMO/cfgs/GYRE_PISCES/EXPREF/field_def_nemo-pisces.xml ./
-    mv file_def.xml file_def_nemo.xml
-    cp ~/NEMO-2027/NEMO/cfgs/GYRE_PISCES/EXPREF/grid_def_nemo.xml ./
-    # edit namelist_cfg
-    &namrun
-    nn_wxios = 1      !  use XIOS to write restart file 0 - no, 1 - single file output, 2 - multiple file output
-    &namdom
-    ln_meshmask = .false.  !  =T create a mesh file
+  <!-- markdownlint-disable MD031 -->
+  ```bash
+  pixi run -m ~/MEOPAR/SalishSeaCmd salishsea run test_ext_gyre_pisces.yaml \
+    ~/links/scratch/test_ext_gyre_pisces --no-submit --debug
+  pushd test_ext_gyre_pisces_2026-12-16T135440.881673-0500/
+  cp ~/NEMO-2027/NEMO/cfgs/GYRE_PISCES/EXPREF/axis_def_nemo.xml ./
+  cp ~/NEMO-2027/NEMO/cfgs/GYRE_PISCES/EXPREF/context_nemo.xml ./
+  mv domain_def.xml domain_def_nemo.xml
+  mv field_def.xml field_def_nemo-oce.xml
+  cp ~/NEMO-2027/NEMO/cfgs/GYRE_PISCES/EXPREF/field_def_nemo-pisces.xml ./
+  mv file_def.xml file_def_nemo.xml
+  cp ~/NEMO-2027/NEMO/cfgs/GYRE_PISCES/EXPREF/grid_def_nemo.xml ./
+  # edit namelist_cfg
+  &namrun
+  nn_wxios = 1      !  use XIOS to write restart file 0 - no, 1 - single file output, 2 - multiple file output
+  &namdom
+  ln_meshmask = .false.  !  =T create a mesh file
 
-    ```
-    <!-- markdownlint-enable MD031 -->
-  * interrupted by Alliance auth failure issue
+  ```
+  <!-- markdownlint-enable MD031 -->
+* interrupted by Alliance auth failure issue
 
 
 ##### SalishSeaCmd
@@ -15715,6 +15715,98 @@ Worked at ESB while Rita was at home
 
 * added instructions for `gh auth login` with `GH_TOKEN` envvar
 * added instructions from `agy` `/learn` re: `gh auth`
+
+
+
+#### Thu 17-Dec-2026
+
+Worked at ESB for the last time in 2026
+
+##### SalishSeaCast
+
+* `get_onc_ferry TWDP` failed with a 400 error
+* insufficient Fraser River turbidity obs for `make_turbidity_file` to succeed
+  * last webpage update was 9dec 14:10
+* `upload_forcing robot.nibi nowcast+` failed due to Alliance auth issue
+  * re-ran manually at ~10:35
+* `make_plots nemo nowcast comparison` failed in `stormtools.get_EC_observations()`
+
+
+##### Miscellaneous
+
+* MOAD group mtg; see whiteboard
+  * Raisha's final mtg as a paid Research Associate; she is moving to Honourary
+
+
+##### NEMO-4.2
+
+* resumed yesterday's interrupted NEMO tests:
+  <!-- markdownlint-disable MD031 -->
+  ```bash
+  pixi run -m ~/MEOPAR/SalishSeaCmd salishsea run test_ext_gyre_pisces.yaml \
+    ~/links/scratch/test_ext_gyre_pisces --no-submit --debug
+  pushd ~/links/scratch/test_ext_gyre_pisces_2026-12-16T135440.881673-0500/
+  cp ~/NEMO-2027/NEMO/cfgs/GYRE_PISCES/EXPREF/axis_def_nemo.xml ./
+  cp ~/NEMO-2027/NEMO/cfgs/GYRE_PISCES/EXPREF/context_nemo.xml ./
+  mv domain_def.xml domain_def_nemo.xml
+  mv field_def.xml field_def_nemo-oce.xml
+  cp ~/NEMO-2027/NEMO/cfgs/GYRE_PISCES/EXPREF/field_def_nemo-pisces.xml ./
+  mv file_def.xml file_def_nemo.xml
+  cp ~/NEMO-2027/NEMO/cfgs/GYRE_PISCES/EXPREF/grid_def_nemo.xml ./
+  # edit namelist_cfg
+  &namrun
+  nn_wxios = 1      !  use XIOS to write restart file 0 - no, 1 - single file output, 2 - multiple file output
+  &namdom
+  ln_meshmask = .false.  !  =T create a mesh file
+  &nammpp
+  ln_listonly =  .true.   !  do nothing else than listing the best domain decompositions (with land domains suppression)
+  !                       !  if T: the largest number of cores tested is defined by max(mppsize, jpni*jpnj)
+  jpni        =   0       !  number of processors following i (set automatically if < 1), see also ln_listonly = T
+  jpnj        =   0       !  number of processors following j (set automatically if < 1), see also ln_listonly = T
+  # `salishsea run` set `using_server` to `true`
+  # edit file_def_nemo.xml
+  <file_definition type="one_file" name="@expname@_@freq@_@startdate@_@enddate@" sync_freq="10d" min_digits="4">
+  ```
+  <!-- markdownlint-enable MD031 -->
+  * start `debugjob`, load modules, and run to get list of best domain decompositions
+    <!-- markdownlint-disable MD031 -->
+    ```bash
+    debugjob
+    # ...
+    module load StdEnv/2023
+    module load gcc/12.3
+    module load netcdf-fortran-mpi/4.6.1
+    mpirun -n 191 nemo.exe : -n 1 xios_server.exe
+    ```
+    <!-- markdownlint-enable MD031 -->
+    * `ocean.output` ends with list of decompositions; choose 176 cores
+    * changed to `ln_listonly =  .false.`
+    * `mpirun -n 176 nemo.exe : -n 1 xios_server.exe`
+      * 54s
+      * stdout from XIOS includes "Performance report : Whole time from XIOS init and finalize: 53.1281 s"
+    * `mpirun -n 176 nemo.exe : -n 2 xios_server.exe`
+      * 5m23s !!!!
+* test SalishSeaCmd PR#178:
+  <!-- markdownlint-disable MD031 -->
+  ```bash
+  git restore salishsea_cmd/prepare.py
+  git pull --rebase
+  git switch fix/find-nemo-git-repo-root
+  pixi run -m ~/MEOPAR/SalishSeaCmd salishsea run ~/NEMO-2027/test_ext_gyre_pisces.yaml ~/links/scratch/ \
+    --no-submit --debug
+  ```
+  <!-- markdownlint-enable MD031 -->
+  * worked as expected
+* tried build the `namelist_cfg` and `file_def_nemo.xml` in `MY_GYRE_PISCES/EXPREF/`
+  * `cfgs/TEST_EXT_GYRE_PISCES/EXP00/` got files from `cfgs/GYRE_PISCES/EXPREF/`
+* tried build the `namelist_cfg` and `file_def_nemo.xml` in `MY_GYRE_PISCES/EXP00/`
+  * `cfgs/TEST_EXT_GYRE_PISCES/EXP00/` got files from `cfgs/GYRE_PISCES/EXPREF/`
+
+
+##### SalishSeaCmd
+
+* squash-merged PR#178 re: findng NEMO Git roots
+
 
 
 
@@ -15781,6 +15873,31 @@ Worked at ESB while Rita was at home
 ##### tools TODO
 
 * drop `nc_tools._notebook_hg_url()`, `nc_tools._nc_file_hg_url()`, and `hg_commands.py` module
+
+
+##### 2026 Yearend Package releases
+
+* NEMO-Cmd
+* SalishSeaCmd
+* AtlantisCmd
+* Reshapr
+* SOG-Bloomcast-Ensemble
+* NEMO_Nowcast
+* SalishSeaNowcast
+* moad_tools
+* salishsea-site
+
+* SalishSeaCast/docs
+* MOAD/docs
+* gha-workflows
+* cookiecutter-analysis-repo
+* erddap-datasets
+* PythonNotes
+* tools/SalishSeaTools
+* SOG
+* ECget
+* analysis-doug
+* SOG-Bloomcast ??
 
 
 
