@@ -15706,7 +15706,6 @@ Worked at ESB while Rita was at home
   * should work for both `NEMO-3.6-code` and `NEMO>=4` clones
   * PR#178
   * used Gemini Nemo in `agy` on `gcloud`
-    * `agy --conversation=00f3a83f-e3a5-4e3e-81c2-ae2f5e84ca57`
 * improved `AGENTS.md` to allow agents to commit automatically but require permission for pushes, PRs
   and worktree cleanups
 
@@ -15800,15 +15799,127 @@ Worked at ESB for the last time in 2026
 * tried build the `namelist_cfg` and `file_def_nemo.xml` in `MY_GYRE_PISCES/EXPREF/`
   * `cfgs/TEST_EXT_GYRE_PISCES/EXP00/` got files from `cfgs/GYRE_PISCES/EXPREF/`
 * tried build the `namelist_cfg` and `file_def_nemo.xml` in `MY_GYRE_PISCES/EXP00/`
-  * `cfgs/TEST_EXT_GYRE_PISCES/EXP00/` got files from `cfgs/GYRE_PISCES/EXPREF/`
+  * `cfgs/TEST_EXT_GYRE_PISCES/EXP00/` got files from `cfgs/GYRE_PISCES/ EXPREF/`
 
 
 ##### SalishSeaCmd
 
-* squash-merged PR#178 re: findng NEMO Git roots
+* squash-merged PR#178 re: finding NEMO Git roots
 
 
 
+#### Fri 18-Dec-2026
+
+##### SalishSeaCast
+
+* `get_onc_ferry TWDP` failed with a 400 error
+* Fraser River turbidity obs resumed before 09:10 on 17dec
+* `make_plots nemo nowcast comparison` failed in `stormtools.get_EC_observations()`
+
+
+##### Miscellaneous
+
+* updated PyCharm to 2026.3.2 on `khawla`
+
+
+##### SalishSeaCmd
+
+* started to look a adding support for `NEMO=4.2`
+  * realized that `prepare` just provides customization of VCS recording; schema changes have to be done in `NEMO-Cmd`
+* used `agy` to drop support for Mercurial VCS recording; PR#180 - squash-merged
+
+
+##### NEMO-Cmd
+
+* shelved Python 3.15 and lazy import work
+* added `AGENTS.md` file:
+  * pinned Python <3.15.0a1
+  * added `gh` as dev dependency
+  * added `lint`, `pytest` and `check` (= `lint` + `pytest`) dev tasks
+  * added `.worktrees/` to `.gitignore`
+  * copied and adapted `SalishSeaCmd/AGENTS.md`
+* started using `agy` to drop support for Mercurial VCS recording
+  * `agy --conversation=7167f0f8-ae34-4bb8-ae5f-d8e29377d868`
+
+
+
+#### Sat 19-Dec-2026
+
+##### SalishSeaCast
+
+* `get_onc_ferry TWDP` failed with a 400 error
+* `make_plots nemo nowcast comparison` failed in `stormtools.get_EC_observations()`
+
+
+##### NEMO-Cmd
+
+* continued using `agy` to drop support for Mercurial VCS recording; PR#186 - squash-merged
+  * `/learn` improved `GEMINI.md` and `AGENTS.md`
+    * updated `AGENTS.md` to run `sphinx linkcheck` when docs or public docstrings are changed
+
+
+##### gcloud-tools
+
+* updated `GEMINI.md` with changes re: writing artifacts for `/plan` and `/learn` and finding Pixi executable
+
+
+
+#### Sun 20-Dec-2026
+
+##### SalishSeaCast
+
+* no events on Sentry since 15dec
+* `get_onc_ferry TWDP` failed with a 400 error
+* `crop_gribs 12` was delayed until ~10:36 by 1 unprocessed file
+* `make_plots nemo nowcast comparison` failed in `stormtools.get_EC_observations()`
+
+
+##### Miscellaneous
+
+* tested UBC proxy jump to characterize `skookum` failure:
+  <!-- markdownlint-disable MD031 -->
+  ```bash
+  $ ssh skookum
+  Connection closed by UNKNOWN port 65535
+  ```
+  <!-- markdownlint-enable MD031 -->
+  * `salish` and `smelt` work, so suspect that `skookum` is not registered
+
+  * **TODO**:
+    * email Henryk
+
+* used Gemini to draft 2026 performance review work summary
+
+
+##### NEMO-Cmd
+
+* used `agy` to change default for `--queue-job-cmd` from `qsub` to `sbatch`; PR#188 - squash-merged
+  * `/learn` improved `AGENTS.md`; PR#189 - squash-merged
+    * streamlined PR merge and cleanup steps
+
+
+
+
+
+
+##### NEMO-Cmd TODO
+
+* handle hard-coded 32 core/node; we need 192 core for new Alliance clusters
+
+
+
+##### SalishSeaCmd TODO
+
+* drop `PBS -l mem` directive for `salish`
+* update scaling tests on `narval` with `StdEnv/2023`
+  * 100 Gb/s InfiniBand Mellanox HDR interconnect
+  * Lustre file system
+  * cpus: AMD EPYC 7532 (Zen 2) @ 2.40 GHz, 256M cache L3
+* consider removing attached xios server feature
+* consider removing separate deflate job feature
+* change `orcinus` to use `slurm`
+* drop support for `optimum`
+* consider removing support for PBS/TORQUE scheduler
 
 
 
@@ -16012,36 +16123,6 @@ Worked at ESB for the last time in 2026
   * biology
   * chemistry
   * PAR & turbidity
-
-
-
-
-
-
-##### NEMO-Cmd TODO
-
-* change default for `--queue-job-cmd` from `qsub` to `sbatch`
-* handle hard-coded 32 core/node; we need 192 core for new Alliance clusters
-
-
-
-* think about adding `pixi.lock` to run record files that SalishSeaCmd stores
-
-
-
-##### SalishSeaCmd TODO
-
-* drop `PBS -l mem` directive for `salish`
-* update scaling tests on `narval` with `StdEnv/2023`
-  * 100 Gb/s InfiniBand Mellanox HDR interconnect
-  * Lustre file system
-  * cpus: AMD EPYC 7532 (Zen 2) @ 2.40 GHz, 256M cache L3
-* consider removing attached xios server feature
-* consider removing separate deflate job feature
-* change `orcinus` to use `slurm`
-* drop support for `optimum`
-* consider removing support for PBS/TORQUE scheduler
-
 
 
 
