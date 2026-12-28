@@ -15734,7 +15734,7 @@ Worked at ESB for the last time in 2026
 ##### Miscellaneous
 
 * MOAD group mtg; see whiteboard
-  * Raisha's final mtg as a paid Research Associate; she is moving to Honourary
+  * Raisha's final mtg as a paid Research Associate; she is moving to Honorary
 
 
 ##### NEMO-4.2
@@ -15884,10 +15884,6 @@ Worked at ESB for the last time in 2026
   ```
   <!-- markdownlint-enable MD031 -->
   * `salish` and `smelt` work, so suspect that `skookum` is not registered
-
-  * **TODO**:
-    * email Henryk
-
 * used Gemini to draft 2026 performance review work summary
 
 
@@ -15899,17 +15895,393 @@ Worked at ESB for the last time in 2026
 
 
 
+### Week 52
+
+#### Mon 21-Dec-2026
+
+##### SalishSeaCast
+
+* no events on Sentry since 15dec
+  * traced with the help of the agent on sentry.io to a change in `sentry-sdk>3.*` that requires
+    explicit inclusion of `LoggingIntegration()` in `sentry_sdk.init()`
+* `get_onc_ferry TWDP` failed with a 400 error
+* `collect_river_data` failed for Snohomish and Nisqually rivers
+* `make_plots nemo nowcast comparison` failed in `stormtools.get_EC_observations()`
+
+
+##### NEMO_Nowcast
+
+* fixed no sentry event logging to sentry.io issue; PR#129 - squash-merged:
+  * upgraded `sentry-sdk` to 3.1.0
+  * added `integrations=[LoggingIntegration(...)]` to `sentry_sdk.init()` calls
+  * had Gemini Neon in Air update the unit tests
+
+
+##### NEMO-Cmd
+
+* explored migration to `ruff` in an `agy` session
+  * dry-run of `ruff format` found 2 minor changes (line joins)
+  * dry-run of `ruff check` with `E,F,I,UP,B` rules found 53 issues:
+    * 16 were line length > 88; ignorable with `ignore = ["E501"]`
+    * 22 were auto-fixable
+  * recommendation from Gemini:
+    * "For occasional one-off commands (like ruff rule B904 to read a rule's docs, or trying out new rules),
+      you can still run pixi exec --spec ruff ruff ... without needing ruff in pyproject.toml —
+      unless you also want ruff installed in the dev environment for PyCharm's Ruff plugin."
+  * had Gemini do the migration; PR#190 - squash-merged
+* replaced `run._td2hms()` with `api.td2hms()` to eliminate duplicated code; PR#191 - squash-merged
+* updated hard-coded 32 core/node to 192 cores for new Alliance clusters; PR#192 -
+
+
+##### SalishSeaNowcast
+
+* updated `NEMO_Nowcast` re: `sentry-sdk>3.*`
+* fixed broken link re: HRDPS model open data page; PR#539 - squash-merged
+* deployed to `skookum` and restarted `message_broker`, `manager`, and `log_aggregator`
+  * confirmed that Sentry logging resumed working on 22dec
+
+
+##### Miscellaneous
+
+* created EOAS IT ticket re: failing access to `skookum` via UBC ssh proxy:
+  * `Connection closed by UNKNOWN port 65535` suggests that `skookum` is not registered with the service
+
+
+##### NEMO-4.2
+
+* email conversation with Michael about keys and `My_SRC/` for SS500:
+  * only `key_xios` presently, probably `key_qco` in the future
+  * minimal `MY_SRC/` files
+  * namelists do everything!!
+
+
+
+#### Tue 22-Dec-2026
+
+##### SalishSeaCast
+
+* Sentry event logging resumed working
+  * `make_runoff_file` failure for USGS rivers due to no data attempt are merged on web page
+* `get_onc_ferry TWDP` failed with a 400 error
+
+* `collect_river_data` failed for Snohomish and Nisqually rivers
+* `make_plots nemo nowcast comparison` failed in `stormtools.get_EC_observations()`
+
+* **TODO**
+  * test `collect_river_data USGS ...` at forecast2 time to see if service change affected obs availability
+
+
+##### NEMO-Cmd
+
+* released v26.3
+
+
+##### SalishSeaCmd
+
+* updated `NEMO-Cmd` re: yesterday's work and release of v26.3
+* drop `python-hglib` dependency
+
+
+##### Atlantis-Cmd
+
+* updated `NEMO-Cmd` re: yesterday's work and release of v26.3
+* drop `python-hglib` dependency
+* **TODO**
+  * fix breakage in test suite due to removal of `hg` support
+
+
+##### Dependency Updates
+
+* Squash-merged `dependabot` PRs to update `setup-pixi` to 0.11.4 re: feature, deps & docs updates:
+  * AtlantisCmd
+
+
+##### NEMO-4.2
+
+* concluded that we don't have all the files necessary to run SS500 as a test case, only use it as guidance
+* started working on building/running `NEMO/tools/DOMAINcfg` tool to create `domain.cfg.nc` for `SalishSeaCast` configs:
+  * NEMO-4.2 book pg numbered 271 (287 PDF) says that DOMAINcfg is a wrapper for the DOM modules from NEMO-3.6
+    * take that very literally!!
+    <!-- markdownlint-disable MD031 -->
+    ```bash
+    cd NEMO/tools/DOMAINcfg
+    source ../arch/arch-GCC_TRILLIUM.env  # maketools doesn't support .env files to auto load modules
+    XIOS_HOME=$HOME/NEMO-2027/XIOS ./maketools -m GCC_TRILLIUM -n DOMAINcfg -j8  # XIOS_HOME req'd due to ref in arch-GCC_TRILLIUM.fcm
+    # make_domain_cfg.exe is built with MPI even though it runs on 1 core
+    # to run on trillium we have to be on /scratch/
+    mkdir ~/links/scratch/DOMAINcfg/
+    cd ~/links/scratch/DOMAINcfg/
+    ln -s ~/NEMO-2027/NEMO/tools/DOMAINcfg/make_domain_cfg.exe
+    ln -s ~/NEMO-2027/NEMO/tools/DOMAINcfg/dom_doc.exe
+    ln -s ~/NEMO-2027/NEMO/tools/DOMAINcfg/namelist_ref
+    cp ~/NEMO-2027/NEMO/tools/DOMAINcfg/namelist_cfg ./
+    debugjob  # on trillium to get a compute node
+    cd ~/links/scratch/DOMAINcfg/
+    source ~/NEMO-2027/NEMO/arch/arch-GCC_TRILLIUM.env
+    mpirun -n 1 ./make_domain_cfg.exe
+      # expected failure due to file not found; inspect ocean.output
+    # edit namelist_cfg re: namelist_ref and `SS-run-sets/v202111/nowcast-green/namelist.domain`
+    # successful run after several edit/run iterations
+    mpirun -n 1 ./make_domain_cfg.exe
+    ls -l domain_cfg.nc
+    -rw-r----- 1 dlatorne dlatorne  873107180 Dec 22 16:58 domain_cfg.nc
+    ./dom_doc.exe -n namelist_cfg -d domain_cfg.nc  # adds namelist_cfg to file
+    ls -l domain_cfg.nc
+    -rw-r----- 1 dlatorne dlatorne 873120028 Dec 22 16:59 domain_cfg.nc  # 833M
+    ```
+    <!-- markdownlint-enable MD031 -->
+  * re-ran with Susan's latest bathymetry: `bathymetry_2027can_iac1_nb.nc`
+
+
+
+#### Wed 23-Dec-2026
+
+##### SalishSeaCast
+
+* `get_onc_ferry TWDP` failed with a 400 error
+* storm surge alert from preliminary run
+  * 5.44m at Point Atkinson at 07:45 24dec with 6 km/hr SSW wind
+* storm surge alert from forecast run
+  * 5.37m at Point Atkinson at 07:45 24dec with 5 km/hr SSW wind
+* `make_plots nemo nowcast comparison` failed in `stormtools.get_EC_observations()`
+
+
+##### SalishSeaNowcast
+
+* added `collect_river_data USGS ...` loop after 06Z weather collection to see if rivers service change
+  affected obs availability
+  * restarted `manager` to load updated `next_workers` module
+
+
+##### NEMO-4.2
+
+* grepped `key_qco`:
+  * comments say "Quasi-Eulerian vertical coordinate"
+  * lots of instances of `#  if defined key_qco   ||   defined key_linssh`
+* created external config:
+  * `~/NEMO-2027/SalishSeaCast_Blue/` containing:
+    *
+* created new config:
+  <!-- markdownlint-disable MD031 -->
+  ```bash
+  XIOS_HOME=$HOME/NEMO-2027/XIOS ./makenemo -m GCC_TRILLIUM -r AMM12 -e ~/NEMO-2027/SalishSeaCast_Blue/ -n SalishSeaCast_Blue -j8
+  # removed `key_diainstant` and `key_qco`
+  ./makenemo -r AMM12 -n SalishSeaCast_Blue del_key 'key_diainstant'
+  ./makenemo -r AMM12 -n SalishSeaCast_Blue del_key 'key_qco'
+  ```
+  <!-- markdownlint-enable MD031 -->
+  * copied `cfgs/SalishSeaCast_Blue/cpp_SalishSeaCast_Blue.fcm` to `~/NEMO-2027/SalishSeaCast_Blue/`
+  * removed `SalishSeaCast_Blue` config with `makenemo ... clean_config`
+    * recreating it confirmed that ccp keys files comes from ref config, not external ☹️
+  * cleaned config, then copied `~/NEMO-2027/SalishSeaCast_Blue/cpp_SalishSeaCast_Blue.fcm` into it
+    * build confirmed that cpp key file doesn't get overwritten
+  * copied `cfgs/SalishSeaCast_Blue/EXP00/` to `SalishSeaCast_Blue/EXPREF/` and corrected paths of symlinks into `cfgs/SHARED/`
+  * worked on `namelist_cfg` based on `namelist_ref`, SS500 namelist_cfg` and NEMO-3.6 namelist segments
+  * used `forcing:` section in `SalishSeaCast_Blue.yaml` to hack in symlinks for new NEMO-4.2 files:
+    * `init_ts.nc`: `$HOME/NEMO-2027/SalishSeaCast_Blue/EXPREF/SalishSea_12042000_initial.nc`
+    * `domain_cfg.nc`: `$HOME/NEMO-2027/SalishSeaCast_Blue/EXPREF/domain_cfg.nc`
+    * `axis_def_nemo.xml`: `$HOME/NEMO-2027/SalishSeaCast_Blue/EXPREF/axis_def_nemo.xml`
+    * `context_nemo.xml`: `$HOME/NEMO-2027/SalishSeaCast_Blue/EXPREF/context_nemo.xml`
+    * `domain_def_nemo.xml`: `$HOME/NEMO-2027/SalishSeaCast_Blue/EXPREF/domain_def_nemo.xml`
+    * `field_def_nemo-oce.xml`: `$HOME/NEMO-2027/SalishSeaCast_Blue/EXPREF/field_def_nemo-oce.xml`
+    * `file_def_nemo-oce.xml`: `$HOME/NEMO-2027/SalishSeaCast_Blue/EXPREF/file_def_nemo-oce.xml`
+    * `grid_def_nemo.xml`: `$HOME/NEMO-2027/SalishSeaCast_Blue/EXPREF/grid_def_nemo.xml`
+
+
+
+#### Thu 24-Dec-2026
+
+##### SalishSeaCast
+
+* `get_onc_ferry TWDP` failed with a 400 error
+* `upload_forcing robot.nibi` failed due to holiday security shutdown
+* storm surge alert from preliminary run
+  * 5.33m at Point Atkinson at 08:25 25dec with 6 km/hr SSW wind
+* storm surge alert from forecast run
+  * 5.37m at Point Atkinson at 08:25 24dec with 5 km/hr S wind
+* `make_plots nemo nowcast comparison` failed in `stormtools.get_EC_observations()`
+  * may be because hard-coded URL in `salishsea_tools.stormtools.get_EC_observations()` has changed to
+    https://climate.weather.gc.ca/climate_data/hourly_data_e.html
+    * possible parameter changes too
+
+
+##### SalishSeaNowcast
+
+* added `collect_river_data USGS ...` loop after 06Z weather collection to see if rivers service change
+  affected obs availability
+  * re-try because yesterday's attempt was bugged
+  * restarted `manager` to load updated `next_workers` module
+
+
+##### NEMO-4.2
+
+* fixed a typo in `SalishSeaCast_Blue.yaml` and got a successful `ln_listonly = .true.` run on `trillium`:
+  * `salishsea run` edits to `nammpp` have to be undone:
+    * `jpni` and `jpnj` get values from `mpi decomposition:` but we want them to be `0`
+    * `jpnij`(?) pproduct gets added but it is now invalid
+  * largest domain decomposition that will fit on 191 cores is 186
+* tried an expected fail run with `ln_listonly = .false.` and `mpirun -n 186 ...`:
+  * failed in `namtsd` - adjusted indentation, deleted renamed `ln_tsd_tradmp`
+  * also had `ln_linssh = .true.` - fixed
+* next test:
+  * failed because no `sbc` option is chosen
+    * there appears to no longer be an analytical surface forcing option
+    * Susan discovered `ln_usr = .true.` in `GYRE_PISCES` config
+* next test:
+  * failed in `bdy_init` because we haven't disabled lateral boundaries - fixed
+* next test:
+  * failed with core dump and no useful information in `ocean.output`
+
+* **TODO:**
+  * set zero surface forcing:
+    <!-- markdownlint-disable MD031 -->
+    ```fortran
+    ! in usrdef_sbc.F90
+    line 140, set emp(ji, jj) = 0.0_wp
+    line 142, set qns(ji, jj) = 0.0_wp
+    line 166, set ztau = 0.0_wp
+    ```
+    <!-- markdownlint-enable MD031 -->
+
+
+
+#### Fri 25-Dec-2026
+
+**Statutory Holiday** - Christmas Day
+
+##### SalishSeaCast
+
+* `get_onc_ferry TWDP` failed with a 400 error
+* `upload_forcing robot.nibi` failed due to holiday security shutdown
+* storm surge alert from preliminary run
+  * 5.39m at Point Atkinson at 09:15 26dec with 6 km/hr NE wind
+* storm surge alert from forecast run
+  * 5.40m at Point Atkinson at 09:05 26dec with 6 km/hr NE wind
+* `make_plots nemo nowcast comparison` failed in `stormtools.get_EC_observations()`
+
+
+##### SalishSeaNowcast
+
+* added `collect_river_data USGS ...` loop after 06Z weather collection to see if rivers service change
+  affected obs availability
+  * re-try because yesterday's attempt was bugged
+  * restarted `manager` to load updated `next_workers` module
+  * **TODO**
+    * if the test works:
+      * clean up duplicates
+      * remove`collect_river_data USGS ...` loop after 12Z weather collection
+
+
+##### AtlantisCmd
+
+* updated min supported Python version to 3.14 - missed during migration to Pixi
+* finished removal of Mercurial VCS recording support
+* released v26.2
+
+
+
+#### Sat 26-Dec-2026
+
+**Statutory Holiday** - Boxing Day
+
+##### SalishSeaCast
+
+* `collect_river_data USGS ...` loop after 06Z weather collection failed despite rivers service change
+* `get_onc_ferry TWDP` failed with a 400 error
+* `upload_forcing robot.nibi` failed due to holiday security shutdown
+* storm surge alert from preliminary run
+  * 5.31m at Point Atkinson at 09:45 26dec with 7 km/hr SSW wind
+* storm surge alert from forecast run
+  * 5.31m at Point Atkinson at 09:45 26dec with 9 km/hr SSW wind
+* `make_plots nemo nowcast comparison` failed in `stormtools.get_EC_observations()`
+
+
+##### SalishSeaNowcast
+
+* removed test of `collect_river_data USGS ...` loop after 06Z weather collection to see if rivers service change
+  affected obs availability
+  * restarted `manager` to load updated `next_workers` module
+
+
+##### SalishSeaCmd
+
+* released v26.2
+
+
+
+#### Sun 27-Dec-2026
+
+##### SalishSeaCast
+
+* `get_onc_ferry TWDP` failed with a 400 error
+* `upload_forcing robot.nibi` failed due to holiday security shutdown
+* storm surge alert from preliminary run
+  * 5.41m at Point Atkinson at 10:25 28dec with 6 km/hr ENE wind
+* storm surge alert from forecast run
+  * 5.42m at Point Atkinson at 10:25 26dec with 5 km/hr ENE wind
+* `make_plots nemo nowcast comparison` failed in `stormtools.get_EC_observations()`
+
+
+
+
+
+##### 2026 Year-end Package releases
+
+* NEMO-Cmd - done 22dec26
+* AtlantisCmd - done 25dec26
+* SalishSeaCmd - done 26dec26
+
+* Reshapr
+* SOG-Bloomcast-Ensemble
+* NEMO_Nowcast
+* SalishSeaNowcast
+* moad_tools
+* salishsea-site
+* tools/SalishSeaTools
+* MoaceanParcels ??
+
+
+
+
+##### SalishSeaCast TODO
+
+* 4jan: backfill `upload_forcing robot-nibi` since 24dec re: holiday security shutdown
+* delete `/SalishSeaCast/nowcast-env` from `skookum`
+
+
+
+
+
+##### salishsea-site TODO
+
+* fixed no sentry event logging to sentry.io issue:
+  * upgraded `sentry-sdk` to 3.1.0
+  * added `integrations=[LoggingIntegration(...)]` to `sentry_sdk.init()` calls
+  * had Gemini Neon in Air update the unit tests
+* fix warnings from test suite
+* update https://salishsea.eos.ubc.ca/nemo/ page
+  * Project Team list
+    * people
+    * King County funding
+  * maybe Evaluation section
+* SMELT link in nav bar has no target
+
 
 
 
 ##### NEMO-Cmd TODO
 
-* handle hard-coded 32 core/node; we need 192 core for new Alliance clusters
+* adapt the accept number of cores for NEMO-4.2 vs. MPI composition for NEMO-3.6
+  * for NEMO-4.2, skip `prepare.set_mpi_decomposition()` to leave `nammpp` namelist with `jpni = jpnj = 0`
+    and `jpnij` not in namelist
+  * document feature in both `NEMO-Cmd` and `SalishSeaCmd`
+
 
 
 
 ##### SalishSeaCmd TODO
 
+* migrate from `black` to `ruff`
 * drop `PBS -l mem` directive for `salish`
 * update scaling tests on `narval` with `StdEnv/2023`
   * 100 Gb/s InfiniBand Mellanox HDR interconnect
@@ -15923,12 +16295,17 @@ Worked at ESB for the last time in 2026
 
 
 
-##### NEMO_Nowcast
+##### Atlantis-Cmd TODO
 
-* TODO:
-  * clean up `config.rst` to put `URLMaskingFormatter` config back in `logging: aggregator:` with
-    note about putting it in `logging: publisher:` too for remote workers
+* migrate from `black` to `ruff`
 
+
+
+##### NEMO_Nowcast TODO
+
+* clean up `config.rst` to put `URLMaskingFormatter` config back in `logging: aggregator:` with
+  note about putting it in `logging: publisher:` too for remote workers
+* update `message_broker` re: `zmq.device(zmq.QUEUE, workers_socket, manager_socket)` to `zmq.proxy()`
 
 
 * TODO:
@@ -15964,7 +16341,6 @@ Worked at ESB for the last time in 2026
 ##### NEMO-4.2
 
 * TODO:
-  * investigate `GYRE_BFM` README implication that it is possible to have configs outside of `NEMO` clone
   * copy production 01jan24 and 27aug25 to 04sep26 to `cas7_t1_x11ab/boundary_conditions/`
     * update READMEs
     * rsync to `nibi` and `rorqual`
@@ -15974,54 +16350,11 @@ Worked at ESB for the last time in 2026
 
 
 
-##### SalishSeaCast TODO
-
-* delete `/SalishSeaCast/nowcast-env` from `skookum`
-
-
-
 
 ##### tools TODO
 
 * drop `nc_tools._notebook_hg_url()`, `nc_tools._nc_file_hg_url()`, and `hg_commands.py` module
 
-
-##### 2026 Yearend Package releases
-
-* NEMO-Cmd
-* SalishSeaCmd
-* AtlantisCmd
-* Reshapr
-* SOG-Bloomcast-Ensemble
-* NEMO_Nowcast
-* SalishSeaNowcast
-* moad_tools
-* salishsea-site
-
-* SalishSeaCast/docs
-* MOAD/docs
-* gha-workflows
-* cookiecutter-analysis-repo
-* erddap-datasets
-* PythonNotes
-* tools/SalishSeaTools
-* SOG
-* ECget
-* analysis-doug
-* SOG-Bloomcast ??
-
-
-
-
-##### salishsea-site TODO
-
-* fix warnings from test suite
-* update https://salishsea.eos.ubc.ca/nemo/ page
-  * Project Team list
-    * people
-    * King County funding
-  * maybe Evaluation section
-* SMELT link in nav bar has no target
 
 
 
