@@ -15963,12 +15963,8 @@ Worked at ESB for the last time in 2026
 * Sentry event logging resumed working
   * `make_runoff_file` failure for USGS rivers due to no data attempt are merged on web page
 * `get_onc_ferry TWDP` failed with a 400 error
-
 * `collect_river_data` failed for Snohomish and Nisqually rivers
 * `make_plots nemo nowcast comparison` failed in `stormtools.get_EC_observations()`
-
-* **TODO**
-  * test `collect_river_data USGS ...` at forecast2 time to see if service change affected obs availability
 
 
 ##### NEMO-Cmd
@@ -16036,6 +16032,8 @@ Worked at ESB for the last time in 2026
 
 #### Wed 23-Dec-2026
 
+Sylvia & Emily, and James arrived
+
 ##### SalishSeaCast
 
 * `get_onc_ferry TWDP` failed with a 400 error
@@ -16059,8 +16057,7 @@ Worked at ESB for the last time in 2026
   * comments say "Quasi-Eulerian vertical coordinate"
   * lots of instances of `#  if defined key_qco   ||   defined key_linssh`
 * created external config:
-  * `~/NEMO-2027/SalishSeaCast_Blue/` containing:
-    *
+  * `~/NEMO-2027/SalishSeaCast_Blue/`
 * created new config:
   <!-- markdownlint-disable MD031 -->
   ```bash
@@ -16091,6 +16088,8 @@ Worked at ESB for the last time in 2026
 
 #### Thu 24-Dec-2026
 
+Max & Jingli arrived
+
 ##### SalishSeaCast
 
 * `get_onc_ferry TWDP` failed with a 400 error
@@ -16098,7 +16097,7 @@ Worked at ESB for the last time in 2026
 * storm surge alert from preliminary run
   * 5.33m at Point Atkinson at 08:25 25dec with 6 km/hr SSW wind
 * storm surge alert from forecast run
-  * 5.37m at Point Atkinson at 08:25 24dec with 5 km/hr S wind
+  * 5.37m at Point Atkinson at 08:25 25dec with 5 km/hr S wind
 * `make_plots nemo nowcast comparison` failed in `stormtools.get_EC_observations()`
   * may be because hard-coded URL in `salishsea_tools.stormtools.get_EC_observations()` has changed to
     https://climate.weather.gc.ca/climate_data/hourly_data_e.html
@@ -16118,7 +16117,7 @@ Worked at ESB for the last time in 2026
 * fixed a typo in `SalishSeaCast_Blue.yaml` and got a successful `ln_listonly = .true.` run on `trillium`:
   * `salishsea run` edits to `nammpp` have to be undone:
     * `jpni` and `jpnj` get values from `mpi decomposition:` but we want them to be `0`
-    * `jpnij`(?) pproduct gets added but it is now invalid
+    * `jpnij`(?) product gets added but it is now invalid
   * largest domain decomposition that will fit on 191 cores is 186
 * tried an expected fail run with `ln_listonly = .false.` and `mpirun -n 186 ...`:
   * failed in `namtsd` - adjusted indentation, deleted renamed `ln_tsd_tradmp`
@@ -16131,17 +16130,6 @@ Worked at ESB for the last time in 2026
   * failed in `bdy_init` because we haven't disabled lateral boundaries - fixed
 * next test:
   * failed with core dump and no useful information in `ocean.output`
-
-* **TODO:**
-  * set zero surface forcing:
-    <!-- markdownlint-disable MD031 -->
-    ```fortran
-    ! in usrdef_sbc.F90
-    line 140, set emp(ji, jj) = 0.0_wp
-    line 142, set qns(ji, jj) = 0.0_wp
-    line 166, set ztau = 0.0_wp
-    ```
-    <!-- markdownlint-enable MD031 -->
 
 
 
@@ -16166,10 +16154,6 @@ Worked at ESB for the last time in 2026
   affected obs availability
   * re-try because yesterday's attempt was bugged
   * restarted `manager` to load updated `next_workers` module
-  * **TODO**
-    * if the test works:
-      * clean up duplicates
-      * remove`collect_river_data USGS ...` loop after 12Z weather collection
 
 
 ##### AtlantisCmd
@@ -16190,9 +16174,9 @@ Worked at ESB for the last time in 2026
 * `get_onc_ferry TWDP` failed with a 400 error
 * `upload_forcing robot.nibi` failed due to holiday security shutdown
 * storm surge alert from preliminary run
-  * 5.31m at Point Atkinson at 09:45 26dec with 7 km/hr SSW wind
+  * 5.31m at Point Atkinson at 09:45 27dec with 7 km/hr SSW wind
 * storm surge alert from forecast run
-  * 5.31m at Point Atkinson at 09:45 26dec with 9 km/hr SSW wind
+  * 5.31m at Point Atkinson at 09:45 27dec with 9 km/hr SSW wind
 * `make_plots nemo nowcast comparison` failed in `stormtools.get_EC_observations()`
 
 
@@ -16208,8 +16192,53 @@ Worked at ESB for the last time in 2026
 * released v26.2
 
 
+##### NEMO-4.2
+
+* worked with Susan to resolve core dump:
+  * learned about change from scalar variables in `domain_cfg.nc` to global attributes for:
+    * `jp[ijk]glo`
+    * `jperio`
+    * `CfgName`
+    * `CfgIndex`
+    * `ln_[zco|zps|sco|isfcav]`
+    * however, NEMO-4.2 is stall able to read scalar variables
+      * good thing, because the `DOMAINcfg` tool hasn't been updated
+    * see https://sites.nemo-ocean.io/user-guide/migration.html
+    * not the cause of the core dump because of NEMO-4.2 backward compatibility
+  * in `namsbc`:
+    * `nn_fsbc = 1        !  frequency of SBC module call`
+    * `ln_usr = .true.    !  user defined formulation (T => check usrdef_sbc)`
+    * need to set zeros (TODO below) for the test that we want to do, but defaults got us past a failure
+  * in `namagrif`:
+    * `ln_agrif_2way   = .false.  !  activate two way nesting`
+    * bizarrely, it is `.true.` in `namelist_ref` though perhaps it is disabled without `key_agrif`?
+  * in `nambdy`:
+    * `ln_bdy = .false.  ! Use unstructured open boundaries`
+  * Gemini told Susan to add `nam_diadetide` containing:
+    * `ln_diadetide = .false.  ! Compute tidal transports through some sections`
+    * weirdly, it's not in `namelist_ref` nor `namelist_cfg.ss500`
+  * delete from `context_nemo.xml`:
+    * `diamlr` field definition overrides
+    * `diamlr` file group
+    * `diadetide` file group
+
+* **TODO:**
+  * set zero surface forcing:
+    <!-- markdownlint-disable MD031 -->
+    ```fortran
+    ! in usrdef_sbc.F90
+    line 140, set emp(ji, jj) = 0.0_wp
+    line 142, set qns(ji, jj) = 0.0_wp
+    line 166, set ztau = 0.0_wp
+    ```
+    <!-- markdownlint-enable MD031 -->
+  * investigate/test `key_qco` with Susan; see migration guide page
+
+
 
 #### Sun 27-Dec-2026
+
+Max & Jingli, James, Sylvia & Emily left
 
 ##### SalishSeaCast
 
@@ -16218,561 +16247,198 @@ Worked at ESB for the last time in 2026
 * storm surge alert from preliminary run
   * 5.41m at Point Atkinson at 10:25 28dec with 6 km/hr ENE wind
 * storm surge alert from forecast run
-  * 5.42m at Point Atkinson at 10:25 26dec with 5 km/hr ENE wind
+  * 5.42m at Point Atkinson at 10:25 28dec with 5 km/hr ENE wind
 * `make_plots nemo nowcast comparison` failed in `stormtools.get_EC_observations()`
 
 
 
+### Week 53
+
+#### Mon 28-Dec-2026
+
+**Statutory Holiday** - Boxing Day lieu day
+
+##### SalishSeaCast
+
+* `get_onc_ferry TWDP` failed with a 400 error
+* `upload_forcing robot.nibi` failed due to holiday security shutdown
+* storm surge alert from preliminary run
+  * 5.41m at Point Atkinson at 11:05 29dec with 2 km/hr S wind
+* storm surge alert from forecast run
+  * 5.43m at Point Atkinson at 10:55 29dec with 2 km/hr SSW wind
+* `make_plots nemo nowcast comparison` failed in `stormtools.get_EC_observations()`
 
 
-##### 2026 Year-end Package releases
+##### moad_tools
 
-* NEMO-Cmd - done 22dec26
-* AtlantisCmd - done 25dec26
-* SalishSeaCmd - done 26dec26
-
-* Reshapr
-* SOG-Bloomcast-Ensemble
-* NEMO_Nowcast
-* SalishSeaNowcast
-* moad_tools
-* salishsea-site
-* tools/SalishSeaTools
-* MoaceanParcels ??
+* released v26.2
 
 
+##### Reshapr
+
+* hacked around `pixi update` insisting on downgrading Python to 3.13.18
+  * not sur how exactly, just tried things until I got 3.14.11 in `dev` and `default` envs
+* released v26.2
 
 
-##### SalishSeaCast TODO
+##### Dependency Updates
 
-* 4jan: backfill `upload_forcing robot-nibi` since 24dec re: holiday security shutdown
-* delete `/SalishSeaCast/nowcast-env` from `skookum`
+* Squash-merged `dependabot` PRs to update `setup-pixi` to 0.11.4 re: feature, deps & docs updates:
+  * moad_tools
+  * gha-workflows
+  * salishsea-site
+  * erddap-datasets
+* Squash-merged `dependabot` PRs to update `peter-evans/create-pull-request` to 8.1.4 re: feature, deps & bug updates:
+  * gha-workflows
+* Squash-merged `dependabot` PRs to update `mistune` to 3.3.4 re: DoS vulnerability:
+  * ECget
+* Squash-merged `dependabot` PRs to update `codecov-action` to 7.2.0 re: feature update:
+  * gha-workflows
+  * AtlantisCmd
+* reviewed `dependabot` PRs to update `docutils` to 0.23.1:
+  * moderate severity re: injection via images
+  * Sphinx and `sphinx-rtd-theme` appear to support `docutils=0.23.*`
+  * **TODO**
+    * test docs build stack update
+
+
+##### NEMO_Nowcast
+
+* released v26.2
+
+
+##### SalishSeaNowcast
+
+* released v26.2
+
+
+##### salishsea-site
+
+* added `gh` to dev env; PR#205
+* started using `agy` to adapt `AGENTS.md` from `NEMO-Cmd`
 
 
 
+#### Tue 29-Dec-2026
+
+##### SalishSeaCast
+
+* `get_onc_ferry TWDP` failed with a 400 error
+* `upload_forcing robot.nibi` failed due to holiday security shutdown
+* storm surge alert from preliminary run
+  * 5.41m at Point Atkinson at 11:35 30dec with 1 km/hr SSE wind; 86 cm residual
+* storm surge alert from forecast run
+  * 5.40m at Point Atkinson at 11:35 30dec with 1 km/hr S wind; 91 cm residual
+* `make_plots nemo nowcast comparison` failed in `stormtools.get_EC_observations()`
 
 
-##### salishsea-site TODO
+##### salishsea-site
 
-* fixed no sentry event logging to sentry.io issue:
+* finished using `agy` to adapt `AGENTS.md` from `NEMO-Cmd`; PR#206 - squash-merged
+* used `agy` to fix no sentry event logging to sentry.io issue; PR#207 - squash-merged:
   * upgraded `sentry-sdk` to 3.1.0
-  * added `integrations=[LoggingIntegration(...)]` to `sentry_sdk.init()` calls
-  * had Gemini Neon in Air update the unit tests
-* fix warnings from test suite
-* update https://salishsea.eos.ubc.ca/nemo/ page
-  * Project Team list
-    * people
-    * King County funding
-  * maybe Evaluation section
-* SMELT link in nav bar has no target
+  * added `integrations=[LoggingIntegration(...)]` to `sentry_sdk.init()` calls in place of auto-enabled
+    `PyramidIntegration()`
+* improved `AGENTS.md` based on `/learn`; PR#208
+* used `agy` to fix test suite bugs re: missing `request.matchdict` setup and `DummyRequest` that Gemini
+  detected during the work on PR#207; PR#209
+* used `agy` to analyze issue #2 that got a comment from a passerby today:
+  * had `agy` do a fix for issue #2 and related bugs that Gemini found in PR#210 - squash-merged
+* released v26.3
 
 
 
+#### Wed 30-Dec-2026
 
-##### NEMO-Cmd TODO
+##### SalishSeaCast
 
-* adapt the accept number of cores for NEMO-4.2 vs. MPI composition for NEMO-3.6
-  * for NEMO-4.2, skip `prepare.set_mpi_decomposition()` to leave `nammpp` namelist with `jpni = jpnj = 0`
-    and `jpnij` not in namelist
-  * document feature in both `NEMO-Cmd` and `SalishSeaCmd`
-
-
-
-
-##### SalishSeaCmd TODO
-
-* migrate from `black` to `ruff`
-* drop `PBS -l mem` directive for `salish`
-* update scaling tests on `narval` with `StdEnv/2023`
-  * 100 Gb/s InfiniBand Mellanox HDR interconnect
-  * Lustre file system
-  * cpus: AMD EPYC 7532 (Zen 2) @ 2.40 GHz, 256M cache L3
-* consider removing attached xios server feature
-* consider removing separate deflate job feature
-* change `orcinus` to use `slurm`
-* drop support for `optimum`
-* consider removing support for PBS/TORQUE scheduler
-
-
-
-##### Atlantis-Cmd TODO
-
-* migrate from `black` to `ruff`
-
-
-
-##### NEMO_Nowcast TODO
-
-* clean up `config.rst` to put `URLMaskingFormatter` config back in `logging: aggregator:` with
-  note about putting it in `logging: publisher:` too for remote workers
-* update `message_broker` re: `zmq.device(zmq.QUEUE, workers_socket, manager_socket)` to `zmq.proxy()`
-
-
-* TODO:
-  * storm surge and waves pages times are showing MST rather than PCT
-  * residual in text doesn't match value on graph
-
-
-##### `arbutus` Migration
-
-* TODO:
-  * test read-only CephFS mounts on compute nodes
-  * update VMs to 26.04
-
-
-
-##### `.readthedocs.yaml` updates
-
-* change `build.os` to `ubuntu-26.04`:
-  * SalishSeaNowcast
-    * wants to upgrade to `metpx-sr3=3.4.0` which has a timeout issue I don't want to deal with
-      that is supposed to be resolved in the next released
-    **TODO**
-      * review other upgrades to do manually
-  * tools
-    * uses `mambaforge-23.11`
-    * delay until after packing upgrade and Pixi migration
-  * ECget - started 3dec26 in PR#61
-    * readthedocs build of PR#61 failed; maybe due to `mambaforge-23.11`
-    * delay until after packaging upgrade and Pixi migration
-
+* `get_onc_ferry TWDP` failed with a 400 error
+* `upload_forcing robot.nibi` failed due to holiday security shutdown
+* storm surge alert from preliminary run
+  * 5.16m at Point Atkinson at 12:05 1jan with 3 km/hr SSW wind; 86 cm residual
+* storm surge alert from forecast run
+  * 5.14m at Point Atkinson at 12:05 1jan with 3 km/hr SSW wind; 86 cm residual
+* `make_plots nemo nowcast comparison` failed in `stormtools.get_EC_observations()`
 
 
 ##### NEMO-4.2
 
-* TODO:
-  * copy production 01jan24 and 27aug25 to 04sep26 to `cas7_t1_x11ab/boundary_conditions/`
-    * update READMEs
-    * rsync to `nibi` and `rorqual`
-    * set up and rsync to `arbutus`
-    * change `SalishSeaNowcast` to use `cas7_t1_x11ab/`
-
-
-
-
-
-##### tools TODO
-
-* drop `nc_tools._notebook_hg_url()`, `nc_tools._nc_file_hg_url()`, and `hg_commands.py` module
-
-
-
-
-##### 2x resolution SalishSeaCastWIP
-
-* continued work on 2xrez processing and verification notebooks:
-  * TODO: confirm that speed-up of the lons/lats hover text array calculation from the PyCharm AI Assistant
-    is correct in terms of lon/lat pairs on rotated grid
-
-
-
-##### SalishSeaNowcast TODO
-
-* monitor https://github.com/TEOS-10/GSW-Python/issues/304 re:
-  <!-- markdownlint-disable MD031 -->
-  ```python-traceback
-  /SalishSeaCast/SalishSeaNowcast/.pixi/envs/default/lib/python3.14/site-packages/gsw/_wrapped_ufuncs.py:7511:
-    UserWarning: 'where' used without 'out', expect uninitialized memory in output. If this is intentional, use out=None.
-    return _gsw_ufuncs.sr_from_sp(SP, **kwargs)
-  /SalishSeaCast/SalishSeaNowcast/.pixi/envs/default/lib/python3.14/site-packages/gsw/_wrapped_ufuncs.py:1054:
-    UserWarning: 'where' used without 'out', expect uninitialized memory in output. If this is intentional, use out=None.
-    return _gsw_ufuncs.ct_from_pt(SA, pt, **kwargs)
-  /SalishSeaCast/SalishSeaNowcast/.pixi/envs/default/lib/python3.14/site-packages/gsw/_wrapped_ufuncs.py:6133:
-    UserWarning: 'where' used without 'out', expect uninitialized memory in output. If this is intentional, use out=None.
-    return _gsw_ufuncs.sigma0(SA, CT, **kwargs)
-  ```
-  <!-- markdownlint-enable MD031 -->
-  that arise from `make_live_ocean_files`
-  * WIP, should be fixed in the next release, presently using 3.6.23
-* is there a way to access `tools/bathymetry/thalweg_working.txt` without having a clone of `tools`
-  beside the clone of `SalishSeaNowcast`?
-* figure out how to use `paramiko=5.0.0`
-* add O2 to ONC CTD obs collection
-  * backfill to make ERDDAP consistent
-* fix indentation of production deployments evolutions description paragraphs
-* test line numbers in example fig module code-block; see note below it
-* `UserWarning`: no explicit representation of timezones available for np.datetime64
-  from `figures/comparison/sandheads_winds.py:119` and `figures/comparison/sandheads_winds.py:127`
-* `make_turbidity_file._writeTFile()` has `dimTemplate="/results/forcing/rivers/RLonFraCElse_y2016m01d23.nc"`
-  hard coded and uses `netCDF4.Dataset()` to create the output turbidity dataset
-* add `download_results` to copy `nowcast-green` results from `arbutus` to `nibi`
-  * add a version of `make_averaged_dataset` that runs as a queued job on `nibi`
-  * add a `watch_make_averaged_dataset` workers that monitors `squeue` on `nibi`
-    * like `watch_NEMO_agrif` or `watch_NEMO_hindcast`
-  * change `archive_tarball` to run as a queued job on `nibi`
-    * add a `watch_archive_tarball` worker that monitors `squeue` on `nibi`
-* change config to drop forcing uploads to `optimum`
-* change automation workflow to run nowcast-green in place of nowcast-blue
-  * add output of 10min avg tide gauge station files
-* change download_weather to gather only files missed by collect_weather so that it can
-  work with crop_gribs monitoring incoming files
-  * check for presence of files before downloading them; skip if present
-* think about changing to use `AsyncSSH` instead of `paramiko` for operations on remote hosts
-
-
-
-
-##### moad_tools TODO
-
-* test with `pandas>=3.0.0`
-
-
-
-
-
-
-##### MOAD/docs TODO
-
-* add `pixi config set --global cache.repodata /tmp/pixi-cache-$USER/repodata` to Pixi setup on
-  HPC clusters
-* comments from Becca in Slack DM after her us of the docs to set up on `fir`
-* add docs section re: `pixi add`, `pixi import -e ... -f ...`, and maybe
-  `pixi workspace environment add`
-  * add section about `pixi add` for pkgs like `SalishSeaTools` and `moad_tools`
-* drop or isolate "on your laptop" instructions in several places
-  * analysis repo creation - done
-* plan for updates re: Pixi replacing `conda/mamba`
-  * `getting_started.rst` - done
-    * change "Install Miniforge" to "Install Pixi" - done
-  * Alliance setup in `alliance-computing.rst` - done
-  * lots in `conda_pkg_env_mgr.rst` - replaced with `pixi_pkg_env_mgr.rst`
-    * maybe move `conda_pkg_env_mgr.rst` to `zzz_archival_docs/` and replace with new Pixi section - done
-  * lots in `analysis-repo.rst`
-    * maybe not until after `cookiecutter-analysis-repo` is migrated - done
-  * `jupyter.rst`
-  * `sphinx_docs.rst`
-  * `vscode.rst`
-    * add Python Environments extension - included in Python extension bundle
-    * add Pixi Code extension - done
-    * Fortran language server setup
-  * lots in `pkg_structure.rst`
-
-
-
-##### erddap-datasets TODO
-
-* publish day-avg datasets:
-  * physics
-  * biology
-  * chemistry
-  * PAR & turbidity
-
-
-
-##### SalishSeaCast/docs TODO
-
-* fix broken or forbidden links:
-  * emacs rst mode
-  * `stormtools` module anchor on rtd
-  * many nbviewer rate limits
-* update XIOS forge.ipsl.fr addresses to https://gitlab.in2p3.fr/ipsl/projets/xios-projects/xios
-* planned updates re: Pixi replacing `conda/mamba`
-  * `netcdf4.rst`
-    * change mention of Anaconda
-  * `salish.rst`
-    * update like `nibi.rst`
-    * delete section about `stdout` and `stderr` because they are for PBS/TORQUE that we no longer use
-  * `results_server/index.rst`
-    * drop SalishSeaNowcast production deployment stuff
-  * `anaconda_python.rst`
-    * points to `conda` docs in MOAD/docs
-    * update re: Pixi
-  * `emacs_config.rst`
-    * update mention of `$HOME/anaconda/bin`
-  * `work_env/index.rst`
-    * `anaconda_python`
-    * `python3_conda_environment`
-  * `python3_conda_environment.rst`
-    * maybe delete because everything is Python 3 now
-  * `work_env/salishsea_pkgs.rst`
-    * directed at work for not running model; e.g. sprints; think about context
-    * update like `nibi.rst`
-
-
-
-
-
-##### Reshapr TODO
-
-* update to allow `pandas>=3.0.0`
-* update "Iona wastewater discharge analysis" example docs:
-  * remove requirement for multi-day run results to be split; we can handle month-long files now
-  * change note about `split-results` to use `salishsea split-results` instead of nowcast worker
-* Reshapr didn't recognize persistent dask cluster for Susan and gave misleading error message
-  * suspect Reshapr exception type bug due to change in dask
-* exclude test that often times out on GHA
-* consider accepting `dask cluster: nibi_cluster` in extraction YAML (i.e. no extension necessary)
-* `reshapr info` should handle user supplied path/file specs for cluster descriptions and model profiles
-  * presence of a path element (relative or absolute) triggers file reading from somewhere other than
-    in the Reshapr package directories
-  * this works now for absolute paths of model profiles
-  * improve `--help` information to reflect that
-  * provide helpful suggestions instead of a traceback
-* maybe `reshapr info` should be able to discover cluster descriptions and model profiles in the pwd
-  by checking YAML files for characteristic keys
-  * maybe `number of workers` for clusters and  `chunk size` for model profiles
-
-
-
-
-##### SalishSeaTools TODO
-
-* update to allow `pandas>=3.0.0`
-* move `sqlalchemy` import to top of module
-  * make it part of package env and analysis-repo env
-* update library_code section in docs or move it to MOAD docs
-
-
-
-* TODO:
-  * add https://sphinx-copybutton.readthedocs.io/ to add copy button functionality to Sphinx code blocks
-    * SalishSeaCmd - done 8feb26 in PR#127, improved 18feb26 in PR#131
-    * NEMO-Cmd - done 24feb26 in PR#131
-    * MOAD/docs - done 25feb26 in PR#65
-    * moad_tools - done 28jun26 in PR#145
-    * SalishSeaNowcast - done 3jul26 in PR#476
-    * salishsea-site - done 18nov26 in PR#195
-
-    * AtlantisCmd
-    * ECget
-    * NEMO_Nowcast
-    * Reshapr
-    * SalishSeaCast/docs
-    * tools
-
-
-
-* Migrate to `pixi`:
-  * gha-workflows - done 17dec25 in PR#82
-  * NEMO-Cmd - done 6jan26 in PR#121
-  * SalishSeaCmd - done 13jan26 in PR#121
-  * SalishSeaCast/docs - done 14jan26 in PR#74
-  * MOAD/docs - done 22jan26 in PR#62
-  * SOG-Bloomcast-Ensemble - done 12feb26 in PR#100
-  * NEMO_Nowcast - done 12mar26 in PR#93
-  * cookiecutter-analysis-repo - done 1apr26 in PR#49
-  * AtlantisCmd - done 6apr26 in PR#108
-  * PythonNotes - done 10apr26 in PR#5
-  * Reshapr - done 22apr26 in PR#194
-  * moad_tools - done 4jun26 in PR#135
-  * SalishSeaNowcast - done 25jul26 in PR#477
-  * salishsea-site - done 17nov26 in PR#192-194
-  * erddap-datasets - done 27nov26 in PR#120
-
-  * tools/SalishSeaTools
-  * SOG
-  * ECget
-  * analysis-doug
-  * SOG-Bloomcast ??
-
-
-* Python 3.14:
-  * NEMO-Cmd - done 18oct25 in PR#114
-  * SalishSeaCmd - done 13nov25 in PR#115
-  * AtlantisCmd - done 17nov25 in PR#90
-  * MOAD/docs - done 19nov in commit 8b73c7d43
-  * Reshapr - done 20nov25 in PR#168
-  * gha-workflows - done 17dec25 in PR#82
-  * SalishSeaCast/docs - done 14jan26 in PR#74
-  * SOG-Bloomcast-Ensemble - done 12feb26 in PR#100
-  * NEMO_Nowcast - done 12mar26 in PR#93
-  * cookiecutter-analysis-repo - done 1apr26 in PR#49 (via migration to Pixi)
-  * PythonNotes - done 10apr26 in PR#5 (via migration to Pixi)
-  * moad_tools - done 4jun26 in PR#135 (via migration to Pixi)
-  * SalishSeaNowcast - done 25jul26 in PR#477
-  * salishsea-site - done 18nov26 in PR#192 (via migration to Pixi)
-  * erddap-datasets - jumped to 3.15 on 27nov26 in PR#120 (via migration to Pixi)
-
-  * workflows available for testing:
-    * tools/SalishSeaTools
-  * no workflows:
-    * SOG
-    * ECget
-    * analysis-doug
-    * SOG-Bloomcast ??
-
-
-* Python 3.15:
-  * erddap-datasets - done 27nov26 in PR#120 (via migration to Pixi)
-
-  * workflows available for testing:
-    * NEMO-Cmd
-    * SalishSeaCmd
-    * AtlantisCmd
-    * MOAD/docs
-    * Reshapr
-    * gha-workflows
-    * SalishSeaCast/docs
-    * SOG-Bloomcast-Ensemble
-    * NEMO_Nowcast
-    * cookiecutter-analysis-repo
-    * PythonNotes
-    * moad_tools
-    * SalishSeaNowcast
-    * salishsea-site
-    * tools/SalishSeaTools
-  * no workflows:
-    * SOG
-    * ECget
-    * analysis-doug
-    * SOG-Bloomcast ??
-
-
-* experiment with Python lazy imports in Python 3.15
-
-
-* Susan: do we want to set up Globus on `salish` or `skookum`, or engage compstaff
-  to set it up for `ocean` or wider EOAS context
-  * I should get to know Stephan and discuss bigger context with him
-
-
-
-##### ERDDAP
-
-* update to v2.29.0
-  * review v2.27.0 changes because they will be included as we jump from v2.26.0
-
-* TODO:
-  * ask Henryk about email from ERDDAP
-  * clean up v1.82:
-    * delete `/opt/tomcat/`
-    * delete `/results/erddap-1.82`
-    * remove old openjdk packages ?
-
-
-
-
-
-##### erddap-datasets
-
-* TODO:
-  * add v21-11 info to forecast datasets `summary` attr
-  * figure out why ERDDAP in unable to send emails
-  * 2.11: add `emailDiagnosticsToErdData` setting
-  * 2.19:
-    * hyphens in datasetIDs are deprecated ???
-  * 2.23: CF-1.10 vs. CF-1.6
-    * `calendar: gregorian` is now deprecated in favour of `calendar: standard`
-  * 2.25:
-    * zarr support
-    * Prometheus metrics
-    * `Xinclude` in `datasets.xml`
-    * `unusualActivityFailPercent` can be set to other than 25%
-  * 2.26:
-    * docs now on https://erddap.github.io/
-    * `displayInfo` & `displayAttribute` tags that could be used for dataset citations on `data` pages
-
-
-
-Refresh myself on Fortran in VS Code and on-the-fly compilation; prep to present to group.
-
-* fortran.fortls.directories
-
-
-* Update project name retrieval in `conf.py`:
-  * branch: get-project-name
-  <!-- markdownlint-disable MD031 -->
-  ```python
-  import tomllib
-  from pathlib import Path
-
-  ...
-
-  with Path("../pyproject.toml").open("rb") as f:
-      pkg_info = tomllib.load(f)
-  project = pkg_info["project"]["name"]
-  ```
-  <!-- markdownlint-enable MD031 -->
-  <!-- markdownlint-disable MD031 -->
-  ```text
-  Chg to project name retrieval from pyproject.toml
-
-  Replaced the hardcoded project name with dynamic retrieval from
-  `pyproject.toml` using `tomllib`. This ensures consistency and
-  reduces manual updates for project metadata.
-  ```
-  <!-- markdownlint-enable MD031 -->
-  * NEMO-Cmd  - done 16jan23 in d41f972e
-  * SalishSeaCmd - done 16jan23 in 6780a1af
-  * SOG-Bloomcast-Ensemble - done 15feb25 in PR#65
-  * SalishSeaNowcast - done 16feb25 in PR#333
-  * AtlantisCmd - done 17feb25 in PR#64
-  * NEMO_Nowcast - done 17feb25 in PR#68
-  * Reshapr - done 17feb25 in PR#151
-  * salishsea-site - done 17feb25 in PR#109
-  * moad_tools - done 17feb25 in PR#89
-
-  * tools
-  * ECget
-  * SOG
-
-
-
-TODO:
-
-* modernize packaging:
-  * Reshapr - done 30oct23 in PR#101
-  * moad_tools - done 18dec23 in PR#48
-  * salishsea-site - done 22apr24 in PR#78
-  * NEMO_Nowcast - done 27nov24 in PR#61
-  * AtlantisCmd - done 1dec24 in PR#49
-  * Marlin - extract from tools and archive without modernization
-  * SalishSeaTools - done 9jan25 in PR#122
-  * SOG-Bloomcast-Ensemble - done 15feb25 in PR#65
-
-  * SOG
-  * ECget
-  * cookiecutter-MOAD-pypkg
-  * SOG-Bloomcast ??
-
-
-
-TODO:
-
-* review and clean up permissions in GitHub orgs
-
-
-Here's the PyCharm commit message generation prompt that keeps getting overwritten by updates:
-
-  Avoid overly verbose descriptions or unnecessary details.
-
-  Start with a short sentence in imperative form, no more than 50 characters long.
-
-  Then leave an empty line and continue with a more detailed explanation.
-
-  Write only one sentence for the first part, and two or three sentences at most for the detailed explanation.
-
-
-Because I can never remember how to get a git feature branch that I set aside back into working
-state:
-
-* ref: <https://www.atlassian.com/git/tutorials/merging-vs-rebasing>
-* git switch feature
-* git rebase main
-* In PyCharm > Git > Log context menu "Rebase 'feature' onto 'main'"
-* **BUT** if the changes in the feature branch overlap files in main, it's possible that
-  a merge will be required
-
-
-Repos that use readthedocs:
-
-* active:
-  * AtlantisCmd
-  * ECget
-  * NEMO-Cmd
-  * NEMO_Nowcast
-  * Reshapr
-  * SalishSeaCmd
-  * SalishSeaCast/docs
-  * tools
-  * SalishSeaNowcast
-  * salishsea-site
-  * MOAD/docs
-  * moad_tools
-* archived:
-  * Make-MIDOSS-Forcing
-  * midoss-docs
-  * MoaceanParcels
-  * MOHID-Cmd
-  * rpn-to-gemlam
-  * WWatch3-Cmd
+* namelist tests:
+  * remove `nam_dia25h` because `ln_dia25h` defaults to `.false.` in `namelist_ref
+    * success
+  * remove `namtide`
+    * success but leave it in with everything set to `.false.` because we will eventually use tides
+  * remove `nam_diadetide`
+    * success
+    * it appears to be the mentions of de-tiding in `context_nemo.xml` that caused our core dump problems
+* re-built with `-O3 -g` and without `-O0 -fcheck=all -fbacktrace`
+  * success
+* copied `namelist_cfg` from tmp run dir to `SalishSeaCast_Blue/EXPREF/`
+* copied `src/OCE/USR/usrdef_sbc.F90` to `SalishSeaCast_Blue/MY_SRC/`
+  * set zero surface forcing:
+    <!-- markdownlint-disable MD031 -->
+    ```fortran
+    ! in usrdef_sbc.F90
+    line 140, set emp(ji, jj) = 0.0_wp
+    line 142, set qns(ji, jj) = 0.0_wp
+    line 166, set ztau = 0.0_wp
+    ```
+    <!-- markdownlint-enable MD031 -->
+  * clean build
+  * success
+* copied `src/OCE/USR/usrdef_sbc.F90` to `SalishSeaCast_Blue/MY_SRC/`
+  * change line 198 to `zmax(3) <  zminsal` to allow zero salinity values
+  * clean build
+  * blew up with `u>20` in 4th time step **BUT WE GOT TIME STEPS**
+  * Susan analyzed `output.abort.nc`
+    * only idea we came up with was the wind stress seasonal variation left in `usrdef_sbc.F90`
+* set `ztau_sais = 0.0_wp` in `usrdef_sbc.F90`
+  * clean build
+  * similar failure:
+    * `kt 16701123 |U|   max   29.64     at i j k 136 322  8 MPI rank  53`
+
+
+##### ECget
+
+* started thinking about modernization of pkg
+
+
+
+#### Thu 31-Dec-2026
+
+##### SalishSeaCast
+
+* `get_onc_ferry TWDP` failed with a 400 error
+* `upload_forcing robot.nibi` failed due to holiday security shutdown
+* `make_plots nemo nowcast comparison` failed in `stormtools.get_EC_observations()`
+* `archive_tarball` upload to `robot.nibi` failed due to holiday security shutdown
+
+
+##### NEMO-4.2
+
+* set `ztau_sais = 0.0_wp` in `usrdef_sbc.F90`
+  * clean build
+  * similar failure:
+    * `kt 16701123 |U|   max   29.64     at i j k 136 322  8 MPI rank  53`
+  * continued from yesterday:
+    * Susan analyzed in #NEMO-4.2 channel
+      * she suspects that NEMO bathymetry conditioning is different to 3.6 so T&S initialization files
+        are mismatched
+      * ran with `ln_meshmask = .true.` to create new mesh mask for her to use
+
+* **TODO:**
+  * investigate/test `key_qco` with Susan; see migration guide page
+
+
+##### ECget
+
+* created dev env on `khawla` with Python 3.15
+  * 29 of 95 tests fail; lots due to `arrow` API changes
+* added `gh` to dev env
+* added `AGENTS.md` adapted from `salishsea-site`
+* created GitHub PAT for repo
+* used `agy` to fix failing tests; PR#67 -squash-merged
+  * installed `Miniforge3`
+  * created `ecget` env
+* wrote prompt for pkg modernization:
+  * used `agy` to modernize; PR#68 - squash-merged
